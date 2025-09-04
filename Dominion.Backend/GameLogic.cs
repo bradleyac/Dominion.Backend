@@ -33,7 +33,7 @@ public static class GameLogic
       }).GroupHand();
     })];
 
-    return game with { GameStarted = true, Players = players, CurrentPlayer = 0, ActivePlayerId = players[0].Id };
+    return game with { GameStarted = true, Players = players, CurrentPlayer = 0, CurrentTurn = 1, ActivePlayerId = players[0].Id, Log = ["Game Start", $"{game.Players[0].Id}'s turn (1)"] };
   }
 
   public static GameState EndTurn(GameState game)
@@ -61,7 +61,7 @@ public static class GameLogic
         _ => player
       }).ToArray();
 
-      game = game with { Phase = Phase.Action, Players = newPlayers, CurrentTurn = nextTurn, CurrentPlayer = nextPlayerIndex, ActivePlayerId = newPlayers[nextPlayerIndex].Id };
+      game = game with { Phase = Phase.Action, Players = newPlayers, CurrentTurn = nextTurn, CurrentPlayer = nextPlayerIndex, ActivePlayerId = newPlayers[nextPlayerIndex].Id, Log = [.. game.Log, $"{game.Players[nextPlayerIndex].Id}'s turn ({nextTurn})"] };
       game = game.AddStartOfTurnReactions();
       return ProcessEffectStack(game);
     }
@@ -97,7 +97,7 @@ public static class GameLogic
         {
           game = game.GainCardFromSupply(cardId, playerId, to: CardZone.Discard)
             .UpdatePlayer(playerId, player => player with { Resources = player.Resources with { Buys = player.Resources.Buys - 1, Coins = player.Resources.Coins - cardPile.Card.Cost } }) with
-          { Phase = Phase.Buy };
+          { Phase = Phase.Buy, Log = [.. game.Log, $"{playerId} bought {cardPile.Card.Name}"] };
 
           if (game.EffectStack is not [])
           {
@@ -149,7 +149,7 @@ public static class GameLogic
             });
           }
 
-          game = game with { EffectStack = [.. game.EffectStack, .. Enumerable.Range(0, count).Select(i => new PendingEffect { PlayedCard = cardInstance, PlayedCardLocation = cardLocation, Effects = cardInstance.Card.Effects, OwnerId = playerId })] };
+          game = game with { EffectStack = [.. game.EffectStack, .. Enumerable.Range(0, count).Select(i => new PendingEffect { PlayedCard = cardInstance, PlayedCardLocation = cardLocation, Effects = cardInstance.Card.Effects, OwnerId = playerId })], Log = [.. game.Log, $"{playerId} played {cardInstance.Card.Name}"] };
           return (afterCurrentEffect ? game : ProcessEffectStack(game), true);
         }
       }
