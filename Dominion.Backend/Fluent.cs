@@ -28,7 +28,7 @@ public record EffectContext
   public required string PlayerId { get; init; }
 }
 
-public record PendingEffectResumeState(int EffectIndex, bool ReactionsTriggered, bool PostReactionsTriggered);
+public record PendingEffectResumeState(int EffectIndex, bool LogAdded, bool ReactionsTriggered, bool PostReactionsTriggered);
 public record EffectSequenceResumeState(string[] PlayerIds, int PlayerIndex, int SubeffectIndex, PlayerChoice? LastChoice, PlayerChoiceResult? LastResult);
 
 public record PendingEffect
@@ -41,11 +41,22 @@ public record PendingEffect
   public CardZone? PlayedCardLocation { get; init; }
   public CardInstance? ReactingCard { get; init; }
   public CardZone? ReactingCardLocation { get; init; }
-  protected PendingEffectResumeState ResumeState { get; init; } = new PendingEffectResumeState(0, false, false);
+  public string? LogMessage { get; init; }
+  protected PendingEffectResumeState ResumeState { get; init; } = new PendingEffectResumeState(0, false, false, false);
 
   public (GameState Game, PendingEffect? NewEffect, bool Restart) Resolve(GameState game, PlayerChoiceResult? result)
   {
     var resumeState = ResumeState;
+
+    if (!resumeState.LogAdded)
+    {
+      resumeState = resumeState with { LogAdded = true };
+
+      if (LogMessage is not null)
+      {
+        game = game with { Log = [.. game.Log, LogMessage] };
+      }
+    }
 
     if (!resumeState.ReactionsTriggered)
     {

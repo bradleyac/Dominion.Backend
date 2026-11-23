@@ -68,7 +68,7 @@ public class InMemoryGameStateService(ILogger<InMemoryGameStateService> logger) 
   {
     var oldGame = _games[newGame.GameId];
 
-    if (addUndoTarget && oldGame?.ActivePlayerId is not null or "")
+    if (addUndoTarget && oldGame.ActivePlayerId != "")
     {
       if (_undoTargets.TryGetValue(newGame.GameId, out var gameStates))
       {

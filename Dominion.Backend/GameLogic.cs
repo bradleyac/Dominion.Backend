@@ -149,7 +149,7 @@ public static class GameLogic
             });
           }
 
-          game = game with { EffectStack = [.. game.EffectStack, .. Enumerable.Range(0, count).Select(i => new PendingEffect { PlayedCard = cardInstance, PlayedCardLocation = cardLocation, Effects = cardInstance.Card.Effects, OwnerId = playerId })], Log = [.. game.Log, $"{playerId} played {cardInstance.Card.Name}"] };
+          game = game with { EffectStack = [.. game.EffectStack, .. Enumerable.Range(0, count).Select(i => new PendingEffect { PlayedCard = cardInstance, PlayedCardLocation = cardLocation, Effects = cardInstance.Card.Effects, OwnerId = playerId, LogMessage = $"{playerId} played {cardInstance.Card.Name}" })] };
           return (afterCurrentEffect ? game : ProcessEffectStack(game), true);
         }
       }
