@@ -229,10 +229,11 @@ public static class GameLogic
       lastResult = null;
     }
 
-    if (game.Phase == Phase.Action && (game.Players[game.CurrentPlayer].Resources.Actions == 0 || !game.Players[game.CurrentPlayer].HasActionsToPlay()))
-    {
-      game = game with { Phase = Phase.BuyOrPlay };
-    }
+    // Was this a good idea? It seems counterintuitive now. Leaving as a reminder.
+    // if (game.Phase == Phase.Action && (game.Players[game.CurrentPlayer].Resources.Actions == 0 || !game.Players[game.CurrentPlayer].HasActionsToPlay()))
+    // {
+    //   game = game with { Phase = Phase.BuyOrPlay };
+    // }
 
     if (game.Players[game.CurrentPlayer].Resources.Buys == 0 && game.Phase is Phase.Buy or Phase.BuyOrPlay)
     {
