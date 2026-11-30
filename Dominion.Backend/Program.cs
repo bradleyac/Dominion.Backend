@@ -23,6 +23,37 @@ if (app.Environment.IsDevelopment())
         .AllowCredentials());
 }
 
+app.MapPost("/api/auth/token", async (
+    HttpRequest request,
+    IHttpClientFactory httpClientFactory,
+    IConfiguration config) =>
+{
+    if (!request.HasFormContentType)
+    {
+        return Results.BadRequest("Expected form-urlencoded body.");
+    }
+
+    var form = await request.ReadFormAsync();
+    var parameters = form.ToDictionary(
+        kvp => kvp.Key,
+        kvp => kvp.Value.ToString()
+    );
+
+    parameters["client_secret"] = config["Authentication:Google:ClientSecret"]!;
+
+    var client = httpClientFactory.CreateClient();
+    using var content = new FormUrlEncodedContent(parameters);
+    using var response = await client.PostAsync("https://oauth2.googleapis.com/token", content);
+
+    var responseBody = await response.Content.ReadAsStringAsync();
+
+    return Results.Content(
+        responseBody,
+        contentType: "application/json",
+        statusCode: (int)response.StatusCode
+    );
+}).WithMetadata(new SkipAuthAttribute());
+
 app.UseRequireGoogleIdTokenMiddleware();
 
 app.MapHub<GameHub>("/gameHub");

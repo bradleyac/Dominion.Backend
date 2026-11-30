@@ -1,4 +1,3 @@
-using System;
 using Google.Apis.Auth;
 
 namespace Dominion.Backend.Middleware;
@@ -10,6 +9,13 @@ public class GoogleIdTokenMiddleware(RequestDelegate next)
   // TODO: Remove exception-based control flow, replace with e.g. Result pattern."
   public async Task InvokeAsync(HttpContext context)
   {
+    var endpoint = context.GetEndpoint();
+    if (endpoint?.Metadata.GetMetadata<SkipAuthAttribute>() != null)
+    {
+      await _next(context); // Skip logic and move to the next middleware
+      return;
+    }
+
     // TODO: Set up auth to do this properly and/or use cookies?
     string? idToken;
     // Check query string for access_token first, where it will be for WS and SSE.
