@@ -90,7 +90,7 @@ public static class GameLogic
   {
     if (IsActivePlayer(game, playerId, out var thisPlayer))
     {
-      if (!ignoreCostsAndPhases && game.Phase == Phase.Action)
+      if (game.Phase == Phase.Action)
       {
         game = game with { Phase = Phase.BuyOrPlay };
       }
