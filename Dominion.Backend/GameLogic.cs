@@ -90,6 +90,11 @@ public static class GameLogic
   {
     if (IsActivePlayer(game, playerId, out var thisPlayer))
     {
+      if (!ignoreCostsAndPhases && game.Phase == Phase.Action)
+      {
+        game = game with { Phase = Phase.BuyOrPlay };
+      }
+
       if (game.Phase.IsBuyPhase())
       {
         var cardPile = game.KingdomCards.FirstOrDefault(pile => pile.Card.Id == cardId);
@@ -145,7 +150,7 @@ public static class GameLogic
           {
             game = game.UpdatePlayer(playerId, player => player with
             {
-              Resources = thisPlayer.Resources with { Actions = thisPlayer.Resources.Actions - (game.Phase == Phase.Action ? 1 : 0) }
+              Resources = thisPlayer.Resources with { Actions = thisPlayer.Resources.Actions - 1 }
             });
           }
 
