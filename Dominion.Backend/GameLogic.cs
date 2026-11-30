@@ -90,12 +90,7 @@ public static class GameLogic
   {
     if (IsActivePlayer(game, playerId, out var thisPlayer))
     {
-      if (game.Phase == Phase.Action)
-      {
-        game = game with { Phase = Phase.BuyOrPlay };
-      }
-
-      if (game.Phase.IsBuyPhase())
+      if (game.Phase.IsBuyPhase() || game.phase == Phase.Action)
       {
         var cardPile = game.KingdomCards.FirstOrDefault(pile => pile.Card.Id == cardId);
         if (cardPile is not null && cardPile.Remaining > 0 && thisPlayer.Resources.Buys > 0 && thisPlayer.Resources.Coins >= cardPile.Card.Cost)
