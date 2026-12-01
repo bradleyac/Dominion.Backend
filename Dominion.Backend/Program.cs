@@ -1,5 +1,6 @@
 using Dominion.Backend;
 using Dominion.Backend.Middleware;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,6 +54,11 @@ app.MapPost("/api/auth/token", async (
         contentType: "application/json",
         statusCode: (int)response.StatusCode
     );
+}).WithMetadata(new SkipAuthAttribute());
+
+app.MapGet("/api/ready", async () =>
+{
+    return Results.Ok;
 }).WithMetadata(new SkipAuthAttribute());
 
 app.UseRequireGoogleIdTokenMiddleware();
