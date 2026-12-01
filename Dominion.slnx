@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Dominion.Backend.Test/Dominion.Backend.Test.csproj" />
+  <Project Path="Dominion.Backend/Dominion.Backend.csproj" />
+</Solution>

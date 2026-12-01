@@ -11,6 +11,7 @@ builder.Services.AddCors();
 builder.Services.AddSingleton<IGameStateService, InMemoryGameStateService>();
 builder.Services.AddLogging();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient();
 var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
