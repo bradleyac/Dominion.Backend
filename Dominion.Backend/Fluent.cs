@@ -196,32 +196,14 @@ public record EffectSequence
           if (currentEffect is DoDelegate @do)
           {
             game = @do(game, context);
-
-            // If this effect isn't at the top of the stack anymore (because Reactions or similar) then leave this here and go back to the top.
-            if (game.EffectStack.Last().Id != currentEffectId)
-            {
-              return (game, this with { ResumeState = resumeState }, true);
-            }
           }
           else if (currentEffect is ThenDelegate then)
           {
             game = then(game, resumeState.LastChoice!, resumeState.LastResult, context);
-
-            // If this effect isn't at the top of the stack anymore (because Reactions or similar) then leave this here and go back to the top.
-            if (game.EffectStack.Last().Id != currentEffectId)
-            {
-              return (game, this with { ResumeState = resumeState }, true);
-            }
           }
           else if (currentEffect is ThenAfterSelectDelegate thenAfterSelect)
           {
             game = thenAfterSelect(game, (PlayerSelectChoice)resumeState.LastChoice!, resumeState.LastResult as PlayerSelectChoiceResult, context);
-
-            // If this effect isn't at the top of the stack anymore (because Reactions or similar) then leave this here and go back to the top.
-            if (game.EffectStack.Last().Id != currentEffectId)
-            {
-              return (game, this with { ResumeState = resumeState }, true);
-            }
           }
           else if (currentEffect is ThenSelectDelegate thenSelect)
           {
@@ -335,6 +317,12 @@ public record EffectSequence
           else
           {
             throw new NotImplementedException();
+          }
+
+          // If this effect isn't at the top of the stack anymore (because Reactions or similar) then leave this here and go back to the top.
+          if (game.EffectStack.Last().Id != currentEffectId)
+          {
+            return (game, this with { ResumeState = resumeState }, true);
           }
         }
       }
