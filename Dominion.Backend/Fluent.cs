@@ -1,3 +1,4 @@
+using System.Xml.Serialization;
 using Dominion.Backend;
 
 namespace Fluent;
@@ -205,83 +206,15 @@ public record EffectSequence
           {
             game = thenAfterSelect(game, (PlayerSelectChoice)resumeState.LastChoice!, resumeState.LastResult as PlayerSelectChoiceResult, context);
           }
-          else if (currentEffect is ThenSelectDelegate thenSelect)
+          else if (currentEffect.Value is EvaluableDelegate evaluable)
           {
-            var newChoice = thenSelect(game, resumeState.LastChoice!, resumeState.LastResult, context);
+            var (newChoice, forcedResult) = EvalChoiceDelegate(game, resumeState, context, evaluable);
             resumeState = resumeState with { LastChoice = newChoice, LastResult = null };
-            if (game.DoAnyCardsMatch(newChoice.Filter, context.PlayerId))
+            return forcedResult switch
             {
-              return (game.UpdatePlayerChoice(context, newChoice), this with { ResumeState = resumeState }, false);
-            }
-            else
-            {
-              return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, new PlayerSelectChoiceResult { SelectedCards = [] });
-            }
-          }
-          else if (currentEffect is DoSelectDelegate choiceFunc)
-          {
-            var newChoice = choiceFunc(game, context);
-            resumeState = resumeState with { LastChoice = newChoice };
-            if (game.DoAnyCardsMatch(newChoice.Filter, context.PlayerId))
-            {
-              return (game.UpdatePlayerChoice(context, newChoice), this with { ResumeState = resumeState }, false);
-            }
-            else
-            {
-              return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, new PlayerSelectChoiceResult { SelectedCards = [] });
-            }
-          }
-          else if (currentEffect is DoCategorizeDelegate doCategorizeFunc)
-          {
-            var newChoice = doCategorizeFunc(game, context);
-            resumeState = resumeState with { LastChoice = newChoice };
-            if (game.CardsInZone(newChoice.ZoneToCategorize, context.PlayerId).Length > 0)
-            {
-              return (game.UpdatePlayerChoice(context, newChoice), this with { ResumeState = resumeState }, false);
-            }
-            else
-            {
-              return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, new PlayerCategorizeChoiceResult { CategorizedCards = [] });
-            }
-          }
-          else if (currentEffect is DoArrangeDelegate doArrangeFunc)
-          {
-            var newChoice = doArrangeFunc(game, context);
-            resumeState = resumeState with { LastChoice = newChoice };
-            if (game.CardsInZone(newChoice.ZoneToArrange, context.PlayerId).Length > 1)
-            {
-              return (game.UpdatePlayerChoice(context, newChoice), this with { ResumeState = resumeState }, false);
-            }
-            else
-            {
-              return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, new PlayerArrangeChoiceResult { ArrangedCards = game.CardsInZone(newChoice.ZoneToArrange, context.PlayerId) });
-            }
-          }
-          else if (currentEffect is ThenCategorizeDelegate thenCategorizeFunc)
-          {
-            var newChoice = thenCategorizeFunc(game, resumeState.LastChoice!, resumeState.LastResult, context);
-            resumeState = resumeState with { LastChoice = newChoice };
-            if (game.CardsInZone(newChoice.ZoneToCategorize, context.PlayerId).Length > 0)
-            {
-              return (game.UpdatePlayerChoice(context, newChoice), this with { ResumeState = resumeState }, false);
-            }
-            else
-            {
-              return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, new PlayerCategorizeChoiceResult { CategorizedCards = [] });
-            }
-          }
-          else if (currentEffect is ThenArrangeDelegate thenArrangeFunc)
-          {
-            var newChoice = thenArrangeFunc(game, resumeState.LastChoice!, resumeState.LastResult, context);
-            resumeState = resumeState with { LastChoice = newChoice };
-            if (game.CardsInZone(newChoice.ZoneToArrange, context.PlayerId).Length > 1)
-            {
-              return (game.UpdatePlayerChoice(context, newChoice), this with { ResumeState = resumeState }, false);
-            }
-            else
-            {
-              return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, new PlayerArrangeChoiceResult { ArrangedCards = game.CardsInZone(newChoice.ZoneToArrange, context.PlayerId) });
-            }
+              null => (game.UpdatePlayerChoice(context, newChoice), this with { ResumeState = resumeState }, false),
+              _ => (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, result)
+            };
           }
           else if (currentEffect is PlayerReactChoice reactChoice)
           {
@@ -329,4 +262,31 @@ public record EffectSequence
     }
     return (game, null, false);
   }
+
+  union EvaluableDelegate(DoSelectDelegate, DoArrangeDelegate, DoCategorizeDelegate, ThenSelectDelegate, ThenArrangeDelegate, ThenCategorizeDelegate);
+  (PlayerChoice NewChoice, PlayerChoiceResult? ForcedResult) EvalChoiceDelegate(GameState game, EffectSequenceResumeState resumeState, EffectContext context, EvaluableDelegate func) => func.Value switch
+  {
+    Func<GameState, EffectContext, EvaluableChoice> @do => @do(game, context),
+    Func<GameState, PlayerChoice, PlayerChoiceResult, EffectContext, EvaluableChoice> @then => @then(game, resumeState.LastChoice, resumeState.LastResult, context),
+    _ => throw new ArgumentException("EvaluableChoice doesn't have expected form.")
+  } switch
+  {
+    var trivial when IsTrivial(trivial, game, context) => ((PlayerChoice)trivial.Value, TrivialResult(trivial, game, context)),
+    var nonTrivial => ((PlayerChoice)nonTrivial.Value, null)
+  };
+
+  union EvaluableChoice(PlayerSelectChoice, PlayerArrangeChoice, PlayerCategorizeChoice);
+  bool IsTrivial(EvaluableChoice choice, GameState game, EffectContext context) => choice switch
+  {
+    PlayerSelectChoice sel => !game.DoAnyCardsMatch(sel.Filter, context.PlayerId),
+    PlayerArrangeChoice arr => game.CardsInZone(arr.ZoneToArrange, context.PlayerId).Length <= 1,
+    PlayerCategorizeChoice cat => game.CardsInZone(cat.ZoneToCategorize, context.PlayerId).Length == 0
+  };
+
+  PlayerChoiceResult TrivialResult(EvaluableChoice choice, GameState game, EffectContext context) => choice switch
+  {
+    PlayerSelectChoice sel => new PlayerSelectChoiceResult { SelectedCards = [] },
+    PlayerArrangeChoice arr => new PlayerArrangeChoiceResult { ArrangedCards = game.CardsInZone(arr.ZoneToArrange, context.PlayerId) },
+    PlayerCategorizeChoice cat => new PlayerCategorizeChoiceResult { CategorizedCards = [] }
+  };
 }
