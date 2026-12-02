@@ -249,5 +249,22 @@ public static class MasterCardData
       ReactionPrompt = "Play Clerk",
       ReactionEffects = [new EffectSequence((state, triggeringEffetId, triggeredCardInstanceId, triggeredCardLocation, ctx) =>
         GameLogic.PlayCard(state, ctx.PlayerId, triggeredCardInstanceId, triggeredCardLocation, ignoreCostsAndPhases: true, afterCurrentEffect: true).Item1)]},
+    new() { Id = 38, Name = "Harem", Cost = 6, PointValue = 2, CoinValue = 2, Types = [Victory, Treasure], Effects = [Do(DoActivePlayer(p => p.GainCoins(2)))]},
+    new() { Id = 39, Name = "Baron", Cost = 4, Types = [Action], Effects = [
+      Do(DoActivePlayer(p => p.GainBuys(1))),
+      SelectCards((_,_) => new PlayerSelectChoice { Filter = new CardFilter { CardId = 8, From = Hand, ExactCount = 1 }, IsForced = false, Prompt = "Select an Estate to discard", OnDecline = (state, choice, result, ctx) => state.GainCardFromSupply(8, ctx.PlayerId) })
+        .ThenIfAnySelected((state, choice, result, ctx) => state.MoveBetweenZones(choice.Filter.From, Discard, ctx.PlayerId, result.SelectedCards).UpdatePlayer(ctx.PlayerId, p => p.GainCoins(4)))]},
+    // new() { Id = 40, Name = "Steward", Cost = 3, Types = [Action], Effects = [
+    //   ChooseEffect((state, ctx) => new PlayerEffectChoice { Prompt = "Choose One", EffectReference = new MultiEffectReference(40, [
+    //     new("+2 Cards", 1),
+    //     new("+2 Coins", 2),
+    //     new("Trash 2 cards from hand", 3)
+    //   ])})
+    //   .ThenAfterEffectChoice((state, choice, result, ctx) => result.ChoiceIndices switch {
+    //     [1] => state.UpdatePlayer(ctx.PlayerId, p => p.DrawCards(2)),
+    //     [2] => state.UpdatePlayer(ctx.PlayerId, p => p.GainCoins(2)),
+    //     [3] => SelectCards((_,_) => new PlayerSelectChoice { Prompt = "Trash 2 cards from hand", Filter = new CardFilter{ From = Hand, ExactCount = 2 } }).MoveSelectedCardsTo(Trash)
+    //   })
+    // ]}}
   }.ToDictionary(card => card.Id, card => card);
 }
