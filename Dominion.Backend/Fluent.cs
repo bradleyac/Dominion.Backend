@@ -6,12 +6,12 @@ public static class Fluent
 {
   public static EffectSequence React(EffectSequence.ReactDelegate react) => new EffectSequence(react);
   public static EffectSequence Do(EffectSequence.DoDelegate @do) => new EffectSequence(@do);
-  public static EffectSequence SelectCards(EffectSequence.ThenSelectThunkDelegate choiceFunc) => new EffectSequence(choiceFunc);
+  public static EffectSequence SelectCards(EffectSequence.DoSelectDelegate choiceFunc) => new EffectSequence(choiceFunc);
   public static EffectSequence Then(this EffectSequence @this, EffectSequence.DoDelegate @do) => @this.Add(@do);
   public static EffectSequence Then(this EffectSequence @this, EffectSequence.ThenDelegate then) => @this.Add(then);
-  public static EffectSequence ThenAfterSelect(this EffectSequence @this, Func<GameState, PlayerSelectChoice, PlayerSelectChoiceResult, EffectContext, GameState> then) => @this.Add((gameState, choice, result, context) => then(gameState, (PlayerSelectChoice)choice, (PlayerSelectChoiceResult)result, context));
+  public static EffectSequence ThenAfterSelect(this EffectSequence @this, EffectSequence.ThenAfterSelectDelegate then) => @this.Add(then);
   public static EffectSequence ThenSelect(this EffectSequence @this, EffectSequence.ThenSelectDelegate thenSelect) => @this.Add(thenSelect);
-  public static EffectSequence ThenSelect(this EffectSequence @this, EffectSequence.ThenSelectThunkDelegate choiceFunc) => @this.Add(choiceFunc);
+  public static EffectSequence ThenSelect(this EffectSequence @this, EffectSequence.DoSelectDelegate choiceFunc) => @this.Add(choiceFunc);
 
   public static EffectSequence ThenCategorize(this EffectSequence @this, EffectSequence.DoCategorizeDelegate categorizeFunc) => @this.Add(categorizeFunc);
   public static EffectSequence ThenCategorize(this EffectSequence @this, EffectSequence.ThenCategorizeDelegate categorizeFunc) => @this.Add(categorizeFunc);
@@ -102,7 +102,7 @@ public record EffectSequence
   public delegate GameState ThenAfterSelectDelegate(GameState gameState, PlayerSelectChoice choice, PlayerSelectChoiceResult result, EffectContext context);
   public delegate GameState ReactDelegate(GameState gameState, string triggeringEffectId, string triggeredCardInstanceId, CardZone triggeredCardLocation, EffectContext context);
   public delegate PlayerSelectChoice ThenSelectDelegate(GameState gameState, PlayerChoice choice, PlayerChoiceResult result, EffectContext context);
-  public delegate PlayerSelectChoice ThenSelectThunkDelegate(GameState gameState, EffectContext context);
+  public delegate PlayerSelectChoice DoSelectDelegate(GameState gameState, EffectContext context);
   public delegate PlayerCategorizeChoice DoCategorizeDelegate(GameState gameState, EffectContext context);
   public delegate PlayerCategorizeChoice ThenCategorizeDelegate(GameState gameState, PlayerChoice choice, PlayerChoiceResult result, EffectContext context);
   public delegate PlayerArrangeChoice DoArrangeDelegate(GameState gameState, EffectContext context);
@@ -110,85 +110,28 @@ public record EffectSequence
 
   public Func<GameState, EffectContext, bool>? LoopCondition { get; init; }
   public EffectTarget Target { get; init; } = EffectTarget.Me;
-  public List<object> Effects { get; set; } = [];
+  public List<EffectLike> Effects { get; set; } = [];
 
-  public EffectSequence(PlayerChoice choice)
+  public union EffectLike(DoDelegate,
+    ThenDelegate,
+    ReactDelegate,
+    DoSelectDelegate,
+    ThenSelectDelegate,
+    ThenAfterSelectDelegate,
+    DoCategorizeDelegate,
+    ThenCategorizeDelegate,
+    DoArrangeDelegate,
+    ThenArrangeDelegate,
+    PlayerChoice);
+
+  public EffectSequence(EffectLike effect)
   {
-    Effects.Add(choice);
+    Effects.Add(effect);
   }
 
-  public EffectSequence(DoDelegate @do)
+  public EffectSequence Add(EffectLike effect)
   {
-    Effects.Add(@do);
-  }
-
-  public EffectSequence(ThenSelectThunkDelegate choiceFunc)
-  {
-    Effects.Add(choiceFunc);
-  }
-
-  public EffectSequence(ReactDelegate react)
-  {
-    Effects.Add(react);
-  }
-
-  public EffectSequence Add(ThenDelegate then)
-  {
-    Effects.Add(then);
-    return this;
-  }
-
-  public EffectSequence Add(ThenSelectDelegate thenSelect)
-  {
-    Effects.Add(thenSelect);
-    return this;
-  }
-
-  public EffectSequence Add(ThenSelectThunkDelegate thenSelect)
-  {
-    Effects.Add(thenSelect);
-    return this;
-  }
-
-  public EffectSequence Add(DoCategorizeDelegate thenCategorize)
-  {
-    Effects.Add(thenCategorize);
-    return this;
-  }
-
-  public EffectSequence Add(ThenCategorizeDelegate thenCategorize)
-  {
-    Effects.Add(thenCategorize);
-    return this;
-  }
-
-  public EffectSequence Add(DoArrangeDelegate thenArrange)
-  {
-    Effects.Add(thenArrange);
-    return this;
-  }
-
-  public EffectSequence Add(ThenArrangeDelegate thenArrange)
-  {
-    Effects.Add(thenArrange);
-    return this;
-  }
-
-  public EffectSequence Add(PlayerChoice choice)
-  {
-    Effects.Add(choice);
-    return this;
-  }
-
-  public EffectSequence Add(DoDelegate @do)
-  {
-    Effects.Add(@do);
-    return this;
-  }
-
-  public EffectSequence Add(ReactDelegate react)
-  {
-    Effects.Add(react);
+    Effects.Add(effect);
     return this;
   }
 
@@ -248,7 +191,8 @@ public record EffectSequence
         for (int subeffectIndex = resumeState.SubeffectIndex; subeffectIndex < Effects.Count; subeffectIndex++)
         {
           resumeState = resumeState with { SubeffectIndex = subeffectIndex };
-          object currentEffect = Effects[subeffectIndex];
+          EffectLike currentEffect = Effects[subeffectIndex];
+
           if (currentEffect is DoDelegate @do)
           {
             game = @do(game, context);
@@ -282,7 +226,7 @@ public record EffectSequence
               return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, new PlayerSelectChoiceResult { SelectedCards = [] });
             }
           }
-          else if (currentEffect is ThenSelectThunkDelegate choiceFunc)
+          else if (currentEffect is DoSelectDelegate choiceFunc)
           {
             var newChoice = choiceFunc(game, context);
             resumeState = resumeState with { LastChoice = newChoice };

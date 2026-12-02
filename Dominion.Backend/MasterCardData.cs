@@ -218,7 +218,7 @@ public static class MasterCardData
       CanReact = (ctx) => ctx.Trigger == ReactionTrigger.Play && ctx.TriggerCard!.Card.Types.Contains(Attack) && ctx.ReactingPlayerId != ctx.TriggerOwnerId,
       ReactionIsIdempotent = true,
       ReactionPrompt = "Reveal Moat",
-      ReactionEffects = [new EffectSequence((state, triggeringEffectId, triggeredCardInstanceId, triggeredCardLocation, ctx) => state.UpdatePlayer(ctx.PlayerId, p => p with { ImmuneToEffectIds = [.. p.ImmuneToEffectIds, triggeringEffectId] }))]},
+      ReactionEffects = [new EffectSequence((EffectSequence.ReactDelegate)((state, triggeringEffectId, triggeredCardInstanceId, triggeredCardLocation, ctx) => state.UpdatePlayer(ctx.PlayerId, p => p with { ImmuneToEffectIds = [.. p.ImmuneToEffectIds, triggeringEffectId] })))]},
     new () { Id = 34, Name = "Merchant", Cost = 3, Types = [Action], Effects = [
       Do(DoActivePlayer(p => p.DrawCards(1).GainActions(1))),
       // TODO: THIS IS WRONG! Should be based on actual count of played silvers and not based on # of silvers in play,
@@ -232,23 +232,23 @@ public static class MasterCardData
     new () { Id = 35, Name = "Beggar", Cost = 2, Types = [Action, Reaction], Effects = [Do((state, ctx) => state.GainCardsFromSupply([CardIDs.Copper, CardIDs.Copper, CardIDs.Copper], to: Hand))],
       CanReact = (ctx) => ctx.Trigger == ReactionTrigger.Play && ctx.TriggerCard!.Card.Types.Contains(Attack) && ctx.ReactingPlayerId != ctx.TriggerOwnerId,
       ReactionPrompt = "Discard Beggar",
-      ReactionEffects = [new EffectSequence((state, triggeringEffectId, triggeredCardInstanceId, triggeredCardLocation, ctx) => state
+      ReactionEffects = [new EffectSequence((EffectSequence.ReactDelegate)((state, triggeringEffectId, triggeredCardInstanceId, triggeredCardLocation, ctx) => state
         .GainCardFromSupply(CardIDs.Silver, to: Deck)
         .GainCardFromSupply(CardIDs.Silver)
-        .MoveBetweenZones(Hand, Discard, ctx.PlayerId, [CardInstance.GetCardInstance(ctx.PlayerId, triggeredCardInstanceId, Hand, state)]))]},
+        .MoveBetweenZones(Hand, Discard, ctx.PlayerId, [CardInstance.GetCardInstance(ctx.PlayerId, triggeredCardInstanceId, Hand, state)])))]},
     new () { Id = 36, Name = "Trail", Cost = 4, Types = [Action, Reaction], Effects = [Do(DoActivePlayer(p => p.DrawCards(1).GainActions(1)))],
       CanReact = (ctx) => ctx.Trigger is ReactionTrigger.Discard or ReactionTrigger.Trash or ReactionTrigger.Gain && ctx.TriggerOwnerId == ctx.ReactingPlayerId && ctx.ReactingCardId == ctx.TriggerCard.Id,
       ReactionPrompt = "Play Trail",
-      ReactionEffects = [new EffectSequence((state, triggeringEffectId, triggeredCardInstanceId, triggeredCardLocation, ctx) =>
-        GameLogic.PlayCard(state, ctx.PlayerId, triggeredCardInstanceId, triggeredCardLocation, ignoreCostsAndPhases: true, afterCurrentEffect: true).Item1)]},
+      ReactionEffects = [new EffectSequence((EffectSequence.ReactDelegate)((state, triggeringEffectId, triggeredCardInstanceId, triggeredCardLocation, ctx) =>
+        GameLogic.PlayCard(state, ctx.PlayerId, triggeredCardInstanceId, triggeredCardLocation, ignoreCostsAndPhases: true, afterCurrentEffect: true).Item1))]},
     new () { Id = 37, Name = "Clerk", Cost = 4, Types = [Action, Reaction, Attack], Effects = [
       Do(DoActivePlayer(p => p.GainCoins(2))),
       ForEach(EffectTarget.Opps, SelectCards((state, ctx) => new PlayerSelectChoice { Filter = new CardFilter { From = Hand, ExactCount = state.GetPlayer(ctx.PlayerId).Hand.Length >= 5 ? 1 : 0 }, Prompt = "Select a card to put onto your deck" })
         .MoveSelectedCardsTo(Deck))],
       CanReact = (ctx) => ctx.Trigger == ReactionTrigger.StartOfTurn,
       ReactionPrompt = "Play Clerk",
-      ReactionEffects = [new EffectSequence((state, triggeringEffetId, triggeredCardInstanceId, triggeredCardLocation, ctx) =>
-        GameLogic.PlayCard(state, ctx.PlayerId, triggeredCardInstanceId, triggeredCardLocation, ignoreCostsAndPhases: true, afterCurrentEffect: true).Item1)]},
+      ReactionEffects = [new EffectSequence((EffectSequence.ReactDelegate)((state, triggeringEffetId, triggeredCardInstanceId, triggeredCardLocation, ctx) =>
+        GameLogic.PlayCard(state, ctx.PlayerId, triggeredCardInstanceId, triggeredCardLocation, ignoreCostsAndPhases: true, afterCurrentEffect: true).Item1))]},
     new() { Id = 38, Name = "Harem", Cost = 6, PointValue = 2, CoinValue = 2, Types = [Victory, Treasure], Effects = [Do(DoActivePlayer(p => p.GainCoins(2)))]},
     new() { Id = 39, Name = "Baron", Cost = 4, Types = [Action], Effects = [
       Do(DoActivePlayer(p => p.GainBuys(1))),
