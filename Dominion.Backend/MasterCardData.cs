@@ -253,7 +253,9 @@ public static class MasterCardData
     new() { Id = 39, Name = "Baron", Cost = 4, Types = [Action], Effects = [
       Do(DoActivePlayer(p => p.GainBuys(1))),
       SelectCards((_,_) => new PlayerSelectChoice { Filter = new CardFilter { CardId = 8, From = Hand, ExactCount = 1 }, IsForced = false, Prompt = "Select an Estate to discard", OnDecline = (state, choice, result, ctx) => state.GainCardFromSupply(8, ctx.PlayerId) })
-        .ThenIfAnySelected((state, choice, result, ctx) => state.MoveBetweenZones(choice.Filter.From, Discard, ctx.PlayerId, result.SelectedCards).UpdatePlayer(ctx.PlayerId, p => p.GainCoins(4)))]},
+        .ThenAfterSelect((state, choice, result, ctx) => result.SelectedCards.Length switch {
+          0 => state.GainCardFromSupply(8, ctx.PlayerId),
+          _ => state.MoveBetweenZones(choice.Filter.From, Discard, ctx.PlayerId, result.SelectedCards).UpdatePlayer(ctx.PlayerId, p => p.GainCoins(4))})]},
     // new() { Id = 40, Name = "Steward", Cost = 3, Types = [Action], Effects = [
     //   ChooseEffect((state, ctx) => new PlayerEffectChoice { Prompt = "Choose One", EffectReference = new MultiEffectReference(40, [
     //     new("+2 Cards", 1),
