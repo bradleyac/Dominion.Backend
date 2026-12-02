@@ -264,15 +264,14 @@ public record EffectSequence
   }
 
   union EvaluableDelegate(DoSelectDelegate, DoArrangeDelegate, DoCategorizeDelegate, ThenSelectDelegate, ThenArrangeDelegate, ThenCategorizeDelegate);
-  (PlayerChoice NewChoice, PlayerChoiceResult? ForcedResult) EvalChoiceDelegate(GameState game, EffectSequenceResumeState resumeState, EffectContext context, EvaluableDelegate func) => func.Value switch
+  (PlayerChoice NewChoice, PlayerChoiceResult? ForcedResult) EvalChoiceDelegate(GameState game, EffectSequenceResumeState resumeState, EffectContext context, EvaluableDelegate func) => func switch
   {
-    Func<GameState, EffectContext, EvaluableChoice> @do => @do(game, context),
-    Func<GameState, PlayerChoice, PlayerChoiceResult, EffectContext, EvaluableChoice> @then => @then(game, resumeState.LastChoice, resumeState.LastResult, context),
-    _ => throw new ArgumentException("EvaluableChoice doesn't have expected form.")
-  } switch
-  {
-    var trivial when IsTrivial(trivial, game, context) => ((PlayerChoice)trivial.Value, TrivialResult(trivial, game, context)),
-    var nonTrivial => ((PlayerChoice)nonTrivial.Value, null)
+    DoSelectDelegate @do => @do(game, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
+    ThenSelectDelegate @do => @do(game, resumeState.LastChoice, resumeState.LastResult, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
+    DoArrangeDelegate @do => @do(game, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
+    ThenArrangeDelegate @do => @do(game, resumeState.LastChoice, resumeState.LastResult, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
+    DoCategorizeDelegate @do => @do(game, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
+    ThenCategorizeDelegate @do => @do(game, resumeState.LastChoice, resumeState.LastResult, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
   };
 
   union EvaluableChoice(PlayerSelectChoice, PlayerArrangeChoice, PlayerCategorizeChoice);
