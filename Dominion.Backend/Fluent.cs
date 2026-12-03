@@ -15,12 +15,6 @@ public static class Fluent
   public static EffectSequence ThenSelect(this EffectSequence @this, EffectSequence.ThenSelectDelegate thenSelect) => @this.Then(thenSelect);
   public static EffectSequence ThenSelect(this EffectSequence @this, EffectSequence.DoSelectDelegate choiceFunc) => @this.Then(choiceFunc);
 
-  public static EffectSequence ThenCategorize(this EffectSequence @this, EffectSequence.DoCategorizeDelegate categorizeFunc) => @this.Then(categorizeFunc);
-  public static EffectSequence ThenCategorize(this EffectSequence @this, EffectSequence.ThenCategorizeDelegate categorizeFunc) => @this.Then(categorizeFunc);
-
-  public static EffectSequence ThenArrange(this EffectSequence @this, EffectSequence.DoArrangeDelegate arrangeFunc) => @this.Then(arrangeFunc);
-  public static EffectSequence ThenArrange(this EffectSequence @this, EffectSequence.ThenArrangeDelegate arrangeFunc) => @this.Then(arrangeFunc);
-
   public static EffectSequence Loop(Func<GameState, EffectContext, bool> loopCondition, EffectSequence effect) => effect with { LoopCondition = loopCondition };
   public static EffectSequence ForEach(EffectTarget effectTarget, EffectSequence effect) => effect with { Target = effectTarget };
 }
@@ -105,10 +99,6 @@ public record EffectSequence
   public delegate GameState ReactDelegate(GameState gameState, string triggeringEffectId, string triggeredCardInstanceId, CardZone triggeredCardLocation, EffectContext context);
   public delegate PlayerSelectChoice ThenSelectDelegate(GameState gameState, PlayerChoice choice, PlayerChoiceResult result, EffectContext context);
   public delegate PlayerSelectChoice DoSelectDelegate(GameState gameState, EffectContext context);
-  public delegate PlayerCategorizeChoice DoCategorizeDelegate(GameState gameState, EffectContext context);
-  public delegate PlayerCategorizeChoice ThenCategorizeDelegate(GameState gameState, PlayerChoice choice, PlayerChoiceResult result, EffectContext context);
-  public delegate PlayerArrangeChoice DoArrangeDelegate(GameState gameState, EffectContext context);
-  public delegate PlayerArrangeChoice ThenArrangeDelegate(GameState gameState, PlayerChoice choice, PlayerChoiceResult result, EffectContext context);
 
   public Func<GameState, EffectContext, bool>? LoopCondition { get; init; }
   public EffectTarget Target { get; init; } = EffectTarget.Me;
@@ -117,13 +107,9 @@ public record EffectSequence
   public union EffectLike(DoDelegate,
     ThenDelegate,
     ReactDelegate,
+    ThenAfterSelectDelegate,
     DoSelectDelegate,
     ThenSelectDelegate,
-    ThenAfterSelectDelegate,
-    DoCategorizeDelegate,
-    ThenCategorizeDelegate,
-    DoArrangeDelegate,
-    ThenArrangeDelegate,
     PlayerChoice);
 
   public EffectSequence(EffectLike effect)
@@ -210,17 +196,30 @@ public record EffectSequence
           else if (currentEffect is ReactDelegate react)
           {
             game = react(game, triggeringEffectId, reactingCard.Id, reactingCardLocation.Value, context);
-            return (game, null, false);
           }
-          else if (currentEffect.Value is EvaluableDelegate evaluable)
+          else if (currentEffect.Value is DoSelectDelegate doSelect)
           {
-            var (newChoice, forcedResult) = EvalChoiceDelegate(game, resumeState, context, evaluable);
-            resumeState = resumeState with { LastChoice = newChoice, LastResult = null };
-            return forcedResult switch
+            var selectChoice = doSelect(game, context);
+            if (IsTrivial(selectChoice, game, context))
             {
-              null => (game.UpdatePlayerChoice(context, newChoice), this with { ResumeState = resumeState }, false),
-              _ => (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, forcedResult)
-            };
+              return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, TrivialResult(selectChoice, game, context));
+            }
+            else
+            {
+              return (game.UpdatePlayerChoice(context, selectChoice), this with { ResumeState = resumeState }, false);
+            }
+          }
+          else if (currentEffect.Value is ThenSelectDelegate thenSelect)
+          {
+            var selectChoice = thenSelect(game, resumeState.LastChoice, resumeState.LastResult, context);
+            if (IsTrivial(selectChoice, game, context))
+            {
+              return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, TrivialResult(selectChoice, game, context));
+            }
+            else
+            {
+              return (game.UpdatePlayerChoice(context, selectChoice), this with { ResumeState = resumeState }, false);
+            }
           }
           else if (currentEffect.Value is SingleChoice singleChoice)
           {
@@ -276,17 +275,6 @@ public record EffectSequence
     }
     return (game, null, false);
   }
-
-  union EvaluableDelegate(DoSelectDelegate, DoArrangeDelegate, DoCategorizeDelegate, ThenSelectDelegate, ThenArrangeDelegate, ThenCategorizeDelegate);
-  (PlayerChoice NewChoice, PlayerChoiceResult? ForcedResult) EvalChoiceDelegate(GameState game, EffectSequenceResumeState resumeState, EffectContext context, EvaluableDelegate func) => func switch
-  {
-    DoSelectDelegate @do => @do(game, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
-    ThenSelectDelegate @do => @do(game, resumeState.LastChoice, resumeState.LastResult, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
-    DoArrangeDelegate @do => @do(game, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
-    ThenArrangeDelegate @do => @do(game, resumeState.LastChoice, resumeState.LastResult, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
-    DoCategorizeDelegate @do => @do(game, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
-    ThenCategorizeDelegate @do => @do(game, resumeState.LastChoice, resumeState.LastResult, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
-  };
 
   bool IsTrivial(SingleChoice choice, GameState game, EffectContext context) => choice switch
   {
