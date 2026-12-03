@@ -70,32 +70,32 @@ public static class MasterCardData
     new() { Id = 11, Name = "Curse", Cost = 0, PointValue = -1, Types = [Curse], Effects = []},
     new() { Id = 12, Name = "Cellar", Cost = 2, Types = [Action], Effects = [
       Do(DoActivePlayer(p => p.GainActions(1)))
-      .ThenSelect((_,_) => new PlayerSelectChoice { Filter = new CardFilter { From = Hand }, Prompt="Select cards to discard" })
+      .Then(new PlayerSelectChoice { Filter = new CardFilter { From = Hand }, Prompt="Select cards to discard" })
       .MoveSelectedCardsTo(Discard)
       .ThenAfterSelect((state, choice, result, ctx) => state.UpdatePlayer(ctx.PlayerId, player => player.DrawCards(result.SelectedCards.Length)))]},
     new() { Id = 13, Name = "Artisan", Cost = 6, Types = [Action], Effects = [
-      SelectCards((_,_) => new() { Filter = new CardFilter { From = Supply, MaxCost = 5, ExactCount = 1 }, Prompt = "Select a card to gain to your hand" })
+      SelectCards(new PlayerSelectChoice { Filter = new CardFilter { From = Supply, MaxCost = 5, ExactCount = 1 }, Prompt = "Select a card to gain to your hand" })
       .GainSelectedCards(to: Hand)
-      .ThenSelect((_,_) => new PlayerSelectChoice { Filter = new CardFilter { From = Hand, ExactCount = 1 }, Prompt = "Select a card to put on top of your deck" })
+      .Then(new PlayerSelectChoice { Filter = new CardFilter { From = Hand, ExactCount = 1 }, Prompt = "Select a card to put on top of your deck" })
       .MoveSelectedCardsTo(Deck)]},
     new() { Id = 14, Name = "Chapel", Cost = 2, Types = [Action], Effects = [
-      SelectCards((_,_) => new() { Filter=new CardFilter { From = Hand, MaxCount = 4 }, Prompt = "Select cards to trash" })
+      SelectCards(new PlayerSelectChoice { Filter=new CardFilter { From = Hand, MaxCount = 4 }, Prompt = "Select cards to trash" })
       .MoveSelectedCardsTo(Trash)]},
     new() { Id = 15, Name = "Witch", Cost = 5, Types = [Action, Attack], Effects = [
       Do(DoActivePlayer(p => p.DrawCards(2))),
       ForEach(EffectTarget.Opps, Do((state, ctx) => state.GainCardFromSupply(CardIDs.Curse)))]},
     new() { Id = 16, Name = "Workshop", Cost = 3, Types = [Action], Effects = [
-      SelectCards((_,_) => new() { Filter = new CardFilter { From = Supply, MaxCost = 4, ExactCount = 1 }, Prompt = "Select a card to gain" })
+      SelectCards(new PlayerSelectChoice { Filter = new CardFilter { From = Supply, MaxCost = 4, ExactCount = 1 }, Prompt = "Select a card to gain" })
       .GainSelectedCards()]},
     new (){ Id = 17, Name = "Bandit", Cost = 5, Types = [Action, Attack], Effects = [
       Do((state, ctx) => state.GainCardFromSupply(CardIDs.Gold)),
         ForEach(EffectTarget.Opps,
           Do(RevealTopN(2))
-          .ThenSelect((_,_) => new PlayerSelectChoice { Filter = new CardFilter{ From = Reveal, NotId = CardIDs.Copper, Types = [Treasure], ExactCount = 1 }, Prompt = "Select a treasure to trash" })
+          .Then(new PlayerSelectChoice { Filter = new CardFilter{ From = Reveal, NotId = CardIDs.Copper, Types = [Treasure], ExactCount = 1 }, Prompt = "Select a treasure to trash" })
           .MoveSelectedCardsTo(Trash)
           .MoveRevealedCardsTo(Discard))]},
     new () { Id = 18, Name = "Forge", Cost = 7, Types = [Action], Effects = [
-      SelectCards((_,_) => new() { Filter = new CardFilter { From = Hand }, Prompt = "Select cards to trash" })
+      SelectCards(new PlayerSelectChoice { Filter = new CardFilter { From = Hand }, Prompt = "Select cards to trash" })
       .MoveSelectedCardsTo(Trash)
       .ThenSelect((state, filter, result, ctx) => new()
       {
@@ -108,7 +108,7 @@ public static class MasterCardData
         Prompt = "Select a card to gain",
       }).MoveSelectedCardsTo(Discard)] },
     new () { Id = 19, Name = "Mine", Cost = 5, Types = [Action], Effects = [
-      SelectCards((_,_) => new() { Filter = new CardFilter { From = Hand, Types = [Treasure], ExactCount = 1 }, Prompt = "Select a treasure to upgrade", IsForced = false })
+      SelectCards(new PlayerSelectChoice { Filter = new CardFilter { From = Hand, Types = [Treasure], ExactCount = 1 }, Prompt = "Select a treasure to upgrade", IsForced = false })
       .MoveSelectedCardsTo(Trash)
       .ThenSelect((state, filter, result, ctx) => new()
       {
@@ -123,7 +123,7 @@ public static class MasterCardData
         Prompt = "Select a treasure to gain to your hand"
       }).MoveSelectedCardsTo(Hand)]},
     new () { Id = 20, Name = "Remodel", Cost = 4, Types = [Action], Effects = [
-      SelectCards((_,_) => new() { Filter = new CardFilter { From = Hand, ExactCount = 1 }, Prompt = "Select a card to trash" })
+      SelectCards(new PlayerSelectChoice { Filter = new CardFilter { From = Hand, ExactCount = 1 }, Prompt = "Select a card to trash" })
       .MoveSelectedCardsTo(Trash)
       .ThenSelect((state, filter, result, ctx) => new()
       {
@@ -151,13 +151,13 @@ public static class MasterCardData
           }
         }
         return state;
-      }).ThenSelect((_,_) => new PlayerSelectChoice { Filter = new CardFilter { From = Reveal, Types = [Action], ExactCount = 1 }, Prompt = "Select an action to play", IsForced = false,
+      }).Then(new PlayerSelectChoice { Filter = new CardFilter { From = Reveal, Types = [Action], ExactCount = 1 }, Prompt = "Select an action to play", IsForced = false,
         OnDecline = (state, choice, result, ctx) => state.MoveAllFromZone(Reveal, Discard, ctx.PlayerId)
       }).ThenIfAnySelected((state, choice, result, ctx) => GameLogic.PlayCard(state, ctx.PlayerId, result.SelectedCards[0].Id, Reveal, ignoreCostsAndPhases: true, afterCurrentEffect: true).Item1)]},
     new () { Id = 23, Name = "Bureaucrat", Cost = 4, Types = [Action, Attack], Effects = [
       Do((state, ctx) => state.GainCardFromSupply(CardIDs.Silver, to: Deck)),
       ForEach(EffectTarget.Opps,
-        SelectCards((_,_) => new PlayerSelectChoice{ Filter = new CardFilter { From = Hand, Types = [Victory], ExactCount = 1 }, Prompt = "Select a Victory card to put on top of your deck" })
+        SelectCards(new PlayerSelectChoice { Filter = new CardFilter { From = Hand, Types = [Victory], ExactCount = 1 }, Prompt = "Select a Victory card to put on top of your deck" })
         .ThenIfAnySelected((state, choice, result, ctx) => state.MoveBetweenZones(choice.Filter.From, Deck, ctx.PlayerId, result.SelectedCards)))]},
     new () { Id = 24, Name = "Council Room", Cost = 5, Types = [Action], Effects = [
       Do(DoActivePlayer(p => p.DrawCards(4).GainBuys(1))),
@@ -165,7 +165,7 @@ public static class MasterCardData
     new () { Id = 25, Name = "Harbinger", Cost = 3, Types = [Action], Effects = [
       Do(DoActivePlayer(p => p.DrawCards(1).GainActions(1)))
       .Then((state, ctx) => state.MoveAllFromZone(Discard, PrivateReveal, ctx.PlayerId))
-      .ThenSelect((_, _) => new PlayerSelectChoice { Filter = new CardFilter { From = PrivateReveal, ExactCount = 1 }, Prompt = "Select a card to put on top of your deck", IsForced = false,
+      .Then(new PlayerSelectChoice { Filter = new CardFilter { From = PrivateReveal, ExactCount = 1 }, Prompt = "Select a card to put on top of your deck", IsForced = false,
         OnDecline = (state, choice, result, ctx) => state.MoveAllFromZone(PrivateReveal, Discard, ctx.PlayerId) })
       .MoveSelectedCardsTo(Deck)
       .MoveRevealedCardsTo(Discard, true, skipReactions: true)]},
@@ -174,7 +174,7 @@ public static class MasterCardData
       ForEach(EffectTarget.Opps, SelectCards((state, ctx) => new PlayerSelectChoice { Filter = new CardFilter { From = Hand, ExactCount = Math.Max(0, state.GetPlayer(ctx.PlayerId).Hand.Length - 3) }, Prompt = "Discard down to 3 cards in hand" })
         .MoveSelectedCardsTo(Discard))]},
     new () { Id = 27, Name = "Moneylender", Cost = 4, Types = [Action], Effects = [
-      SelectCards((_,_) => new PlayerSelectChoice { Filter = new CardFilter { From = Hand, CardId = CardIDs.Copper, ExactCount = 1 }, Prompt = "Select a Copper to trash", IsForced = false })
+      SelectCards(new PlayerSelectChoice { Filter = new CardFilter { From = Hand, CardId = CardIDs.Copper, ExactCount = 1 }, Prompt = "Select a Copper to trash", IsForced = false })
       .MoveSelectedCardsTo(Trash)
       .ThenIfAnySelected(ThenActivePlayer(p => p.GainCoins(3)))]},
     new () { Id = 28, Name = "Poacher", Cost = 4, Types = [Action], Effects = [
@@ -188,7 +188,7 @@ public static class MasterCardData
     new () { Id = 29, Name = "Sentry", Cost = 5, Types = [Action], Effects = [
       Do(DoActivePlayer(p => p.DrawCards(1).GainActions(1))),
       Do(RevealTopN(2, privateReveal: true))
-      .ThenCategorize((state, ctx) => new PlayerCategorizeChoice { ZoneToCategorize = PrivateReveal, Categories = ["Put Back", "Trash", "Discard"], DefaultCategory="Put Back", Prompt = "Choose cards to trash, discard, or put back" })
+      .Then(new PlayerCategorizeChoice { ZoneToCategorize = PrivateReveal, Categories = ["Put Back", "Trash", "Discard"], DefaultCategory="Put Back", Prompt = "Choose cards to trash, discard, or put back" })
       .Then((state, choice, result, ctx) => {
         var actualResult = (PlayerCategorizeChoiceResult)result;
         var actualChoice = (PlayerCategorizeChoice)choice;
@@ -201,16 +201,16 @@ public static class MasterCardData
           _ => throw new NotImplementedException()
         };
       })
-      .ThenArrange((state, choice, result, ctx) => new() { ZoneToArrange = PrivateReveal, Prompt = "Choose the order in which to put back the cards" })
+      .Then( new PlayerArrangeChoice { ZoneToArrange = PrivateReveal, Prompt = "Choose the order in which to put back the cards" })
       .Then((state, choice, result, ctx) => state.MoveBetweenZones(((PlayerArrangeChoice)choice).ZoneToArrange, Deck, ctx.PlayerId, ((PlayerArrangeChoiceResult)result).ArrangedCards))]},
     new () { Id = 30, Name = "Throne Room", Cost = 4, Types = [Action], Effects = [
-      SelectCards((_,_) => new PlayerSelectChoice { Filter = new CardFilter { Types = [Action], From = Hand, ExactCount = 1 }, IsForced = false, Prompt = "Select an Action to play twice" })
+      SelectCards(new PlayerSelectChoice { Filter = new CardFilter { Types = [Action], From = Hand, ExactCount = 1 }, IsForced = false, Prompt = "Select an Action to play twice" })
       .ThenIfAnySelected((state, choice, result, ctx) => GameLogic.PlayCard(state, ctx.PlayerId, result.SelectedCards[0].Id, Hand, ignoreCostsAndPhases: true, count: 2, afterCurrentEffect: true).Item1)]},
     new () { Id = 31, Name = "Gardens", Cost = 4, ValueFunc = (state, playerId) => state.GetPlayer(playerId).Deck.Length / 10, Types = [Victory], Effects = []},
     new () { Id = 32, Name = "Library", Cost = 5, Types = [Action], Effects = [
       Loop((state, ctx) => state.GetPlayer(ctx.PlayerId) is var player && player.Hand.Length < 7 && (player.Deck.Length + player.Discard.Length > 0),
         Do(RevealTopN(1, true))
-        .ThenSelect((state, ctx) => new PlayerSelectChoice { Filter = new CardFilter{ From = PrivateReveal, Types = [Action], ExactCount = 1 }, Prompt = "Select an action to set aside", IsForced = false, OnDecline = (state, choice, result, ctx) => state.MoveAllFromZone(PrivateReveal, Hand, ctx.PlayerId) })
+        .Then(new PlayerSelectChoice { Filter = new CardFilter{ From = PrivateReveal, Types = [Action], ExactCount = 1 }, Prompt = "Select an action to set aside", IsForced = false, OnDecline = (state, choice, result, ctx) => state.MoveAllFromZone(PrivateReveal, Hand, ctx.PlayerId) })
         .MoveSelectedCardsTo(Reveal)
         .MoveRevealedCardsTo(Hand, true)),
       Do((state, ctx) => state.MoveAllFromZone(Reveal, Discard, ctx.PlayerId))]},
@@ -252,7 +252,7 @@ public static class MasterCardData
     new() { Id = 38, Name = "Harem", Cost = 6, PointValue = 2, CoinValue = 2, Types = [Victory, Treasure], Effects = [Do(DoActivePlayer(p => p.GainCoins(2)))]},
     new() { Id = 39, Name = "Baron", Cost = 4, Types = [Action], Effects = [
       Do(DoActivePlayer(p => p.GainBuys(1))),
-      SelectCards((_,_) => new PlayerSelectChoice { Filter = new CardFilter { CardId = 8, From = Hand, ExactCount = 1 }, IsForced = false, Prompt = "Select an Estate to discard", OnDecline = (state, choice, result, ctx) => state.GainCardFromSupply(8, ctx.PlayerId) })
+      SelectCards(new PlayerSelectChoice { Filter = new CardFilter { CardId = 8, From = Hand, ExactCount = 1 }, IsForced = false, Prompt = "Select an Estate to discard", OnDecline = (state, choice, result, ctx) => state.GainCardFromSupply(8, ctx.PlayerId) })
         .ThenAfterSelect((state, choice, result, ctx) => result.SelectedCards.Length switch {
           0 => state.GainCardFromSupply(8, ctx.PlayerId),
           _ => state.MoveBetweenZones(choice.Filter.From, Discard, ctx.PlayerId, result.SelectedCards).UpdatePlayer(ctx.PlayerId, p => p.GainCoins(4))})]},

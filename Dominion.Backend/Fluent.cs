@@ -8,17 +8,18 @@ public static class Fluent
   public static EffectSequence React(EffectSequence.ReactDelegate react) => new EffectSequence(react);
   public static EffectSequence Do(EffectSequence.DoDelegate @do) => new EffectSequence(@do);
   public static EffectSequence SelectCards(EffectSequence.DoSelectDelegate choiceFunc) => new EffectSequence(choiceFunc);
-  public static EffectSequence Then(this EffectSequence @this, EffectSequence.DoDelegate @do) => @this.Add(@do);
-  public static EffectSequence Then(this EffectSequence @this, EffectSequence.ThenDelegate then) => @this.Add(then);
-  public static EffectSequence ThenAfterSelect(this EffectSequence @this, EffectSequence.ThenAfterSelectDelegate then) => @this.Add(then);
-  public static EffectSequence ThenSelect(this EffectSequence @this, EffectSequence.ThenSelectDelegate thenSelect) => @this.Add(thenSelect);
-  public static EffectSequence ThenSelect(this EffectSequence @this, EffectSequence.DoSelectDelegate choiceFunc) => @this.Add(choiceFunc);
+  public static EffectSequence SelectCards(PlayerSelectChoice choice) => new EffectSequence(choice);
+  public static EffectSequence Then(this EffectSequence @this, EffectSequence.DoDelegate @do) => @this.Then(@do);
+  public static EffectSequence Then(this EffectSequence @this, EffectSequence.ThenDelegate then) => @this.Then(then);
+  public static EffectSequence ThenAfterSelect(this EffectSequence @this, EffectSequence.ThenAfterSelectDelegate then) => @this.Then(then);
+  public static EffectSequence ThenSelect(this EffectSequence @this, EffectSequence.ThenSelectDelegate thenSelect) => @this.Then(thenSelect);
+  public static EffectSequence ThenSelect(this EffectSequence @this, EffectSequence.DoSelectDelegate choiceFunc) => @this.Then(choiceFunc);
 
-  public static EffectSequence ThenCategorize(this EffectSequence @this, EffectSequence.DoCategorizeDelegate categorizeFunc) => @this.Add(categorizeFunc);
-  public static EffectSequence ThenCategorize(this EffectSequence @this, EffectSequence.ThenCategorizeDelegate categorizeFunc) => @this.Add(categorizeFunc);
+  public static EffectSequence ThenCategorize(this EffectSequence @this, EffectSequence.DoCategorizeDelegate categorizeFunc) => @this.Then(categorizeFunc);
+  public static EffectSequence ThenCategorize(this EffectSequence @this, EffectSequence.ThenCategorizeDelegate categorizeFunc) => @this.Then(categorizeFunc);
 
-  public static EffectSequence ThenArrange(this EffectSequence @this, EffectSequence.DoArrangeDelegate arrangeFunc) => @this.Add(arrangeFunc);
-  public static EffectSequence ThenArrange(this EffectSequence @this, EffectSequence.ThenArrangeDelegate arrangeFunc) => @this.Add(arrangeFunc);
+  public static EffectSequence ThenArrange(this EffectSequence @this, EffectSequence.DoArrangeDelegate arrangeFunc) => @this.Then(arrangeFunc);
+  public static EffectSequence ThenArrange(this EffectSequence @this, EffectSequence.ThenArrangeDelegate arrangeFunc) => @this.Then(arrangeFunc);
 
   public static EffectSequence Loop(Func<GameState, EffectContext, bool> loopCondition, EffectSequence effect) => effect with { LoopCondition = loopCondition };
   public static EffectSequence ForEach(EffectTarget effectTarget, EffectSequence effect) => effect with { Target = effectTarget };
@@ -130,7 +131,7 @@ public record EffectSequence
     Effects.Add(effect);
   }
 
-  public EffectSequence Add(EffectLike effect)
+  public EffectSequence Then(EffectLike effect)
   {
     Effects.Add(effect);
     return this;
@@ -206,6 +207,10 @@ public record EffectSequence
           {
             game = thenAfterSelect(game, (PlayerSelectChoice)resumeState.LastChoice!, resumeState.LastResult as PlayerSelectChoiceResult, context);
           }
+          else if (currentEffect is ReactDelegate react)
+          {
+            game = react(game, triggeringEffectId, reactingCard.Id, reactingCardLocation.Value, context);
+          }
           else if (currentEffect.Value is EvaluableDelegate evaluable)
           {
             var (newChoice, forcedResult) = EvalChoiceDelegate(game, resumeState, context, evaluable);
@@ -213,8 +218,20 @@ public record EffectSequence
             return forcedResult switch
             {
               null => (game.UpdatePlayerChoice(context, newChoice), this with { ResumeState = resumeState }, false),
-              _ => (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, result)
+              _ => (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, forcedResult)
             };
+          }
+          else if (currentEffect.Value is SingleChoice singleChoice)
+          {
+            resumeState = resumeState with { LastChoice = singleChoice, LastResult = null };
+            if (IsTrivial(singleChoice, game, context))
+            {
+              return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, TrivialResult(singleChoice, game, context));
+            }
+            else
+            {
+              return (game.UpdatePlayerChoice(context, singleChoice), this with { ResumeState = resumeState }, false);
+            }
           }
           else if (currentEffect is PlayerReactChoice reactChoice)
           {
@@ -243,10 +260,6 @@ public record EffectSequence
               }
             }
           }
-          else if (currentEffect is ReactDelegate react)
-          {
-            game = react(game, triggeringEffectId, reactingCard.Id, reactingCardLocation.Value, context);
-          }
           else
           {
             throw new NotImplementedException();
@@ -274,15 +287,14 @@ public record EffectSequence
     ThenCategorizeDelegate @do => @do(game, resumeState.LastChoice, resumeState.LastResult, context) is var c ? IsTrivial(c, game, context) ? (c, TrivialResult(c, game, context)) : (c, null) : throw new InvalidOperationException("Created PlayerChoice was null"),
   };
 
-  union EvaluableChoice(PlayerSelectChoice, PlayerArrangeChoice, PlayerCategorizeChoice);
-  bool IsTrivial(EvaluableChoice choice, GameState game, EffectContext context) => choice switch
+  bool IsTrivial(SingleChoice choice, GameState game, EffectContext context) => choice switch
   {
     PlayerSelectChoice sel => !game.DoAnyCardsMatch(sel.Filter, context.PlayerId),
     PlayerArrangeChoice arr => game.CardsInZone(arr.ZoneToArrange, context.PlayerId).Length <= 1,
     PlayerCategorizeChoice cat => game.CardsInZone(cat.ZoneToCategorize, context.PlayerId).Length == 0
   };
 
-  PlayerChoiceResult TrivialResult(EvaluableChoice choice, GameState game, EffectContext context) => choice switch
+  PlayerChoiceResult TrivialResult(SingleChoice choice, GameState game, EffectContext context) => choice switch
   {
     PlayerSelectChoice sel => new PlayerSelectChoiceResult { SelectedCards = [] },
     PlayerArrangeChoice arr => new PlayerArrangeChoiceResult { ArrangedCards = game.CardsInZone(arr.ZoneToArrange, context.PlayerId) },

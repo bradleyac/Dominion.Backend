@@ -17,19 +17,20 @@ public abstract record PlayerChoice
   [JsonIgnore]
   public Func<GameState, PlayerChoice, PlayerChoiceResult, EffectContext, GameState> OnDecline { get; init; } = (state, choice, result, context) => state;
 }
-public record PlayerSelectChoice : PlayerChoice
+public abstract record SingleChoice : PlayerChoice { }
+public record PlayerSelectChoice : SingleChoice
 {
   public required CardFilter Filter { get; init; }
 
   // TODO: Validation
 }
 
-public record PlayerArrangeChoice : PlayerChoice
+public record PlayerArrangeChoice : SingleChoice
 {
   public required CardZone ZoneToArrange { get; init; }
 }
 
-public record PlayerCategorizeChoice : PlayerChoice
+public record PlayerCategorizeChoice : SingleChoice
 {
   public required string DefaultCategory { get; init; }
   public required string[] Categories { get; init; }
