@@ -266,13 +266,13 @@ public static class MasterCardData
       {
         if (result is PlayerEffectChoiceResult ecr) {
           if (ecr.ChosenEffectIndices is [1]) {
-            state.UpdatePlayer(ctx.PlayerId, p => p.DrawCards(2));
+            return state.UpdatePlayer(ctx.PlayerId, p => p.DrawCards(2));
           }
           else if (ecr.ChosenEffectIndices is [2]) {
-            state.UpdatePlayer(ctx.PlayerId, p => p.GainCoins(2));
+            return state.UpdatePlayer(ctx.PlayerId, p => p.GainCoins(2));
           }
           else if (ecr.ChosenEffectIndices is [3]) {
-            state = state with { EffectStack = [..state.EffectStack, new PendingEffect{ OwnerId = ctx.PlayerId, Effects = [new EffectSequence(new PlayerSelectChoice { Prompt = "Trash 2 cards from hand", Filter = new CardFilter{ From = Hand, ExactCount = 2 } }).MoveSelectedCardsTo(Trash)]}]};
+            return state with { EffectStack = [..state.EffectStack, new PendingEffect{ OwnerId = ctx.PlayerId, Effects = [new EffectSequence(new PlayerSelectChoice { Prompt = "Trash 2 cards from hand", Filter = new CardFilter{ From = Hand, ExactCount = 2 } }).MoveSelectedCardsTo(Trash)]}]};
           }
         }
         return state;
