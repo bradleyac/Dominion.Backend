@@ -282,13 +282,15 @@ public record EffectSequence
   {
     PlayerSelectChoice sel => !game.DoAnyCardsMatch(sel.Filter, context.PlayerId),
     PlayerArrangeChoice arr => game.CardsInZone(arr.ZoneToArrange, context.PlayerId).Length <= 1,
-    PlayerCategorizeChoice cat => game.CardsInZone(cat.ZoneToCategorize, context.PlayerId).Length == 0
+    PlayerCategorizeChoice cat => game.CardsInZone(cat.ZoneToCategorize, context.PlayerId).Length == 0,
+    PlayerEffectChoice eff => false
   };
 
   PlayerChoiceResult TrivialResult(SingleChoice choice, GameState game, EffectContext context) => choice switch
   {
     PlayerSelectChoice sel => new PlayerSelectChoiceResult { SelectedCards = [] },
     PlayerArrangeChoice arr => new PlayerArrangeChoiceResult { ArrangedCards = game.CardsInZone(arr.ZoneToArrange, context.PlayerId) },
-    PlayerCategorizeChoice cat => new PlayerCategorizeChoiceResult { CategorizedCards = [] }
+    PlayerCategorizeChoice cat => new PlayerCategorizeChoiceResult { CategorizedCards = [] },
+    PlayerEffectChoice eff => new PlayerEffectChoiceResult { ChosenEffectIndices = [] }
   };
 }

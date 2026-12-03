@@ -256,17 +256,26 @@ public static class MasterCardData
         .ThenAfterSelect((state, choice, result, ctx) => result.SelectedCards.Length switch {
           0 => state.GainCardFromSupply(8, ctx.PlayerId),
           _ => state.MoveBetweenZones(choice.Filter.From, Discard, ctx.PlayerId, result.SelectedCards).UpdatePlayer(ctx.PlayerId, p => p.GainCoins(4))})]},
-    // new() { Id = 40, Name = "Steward", Cost = 3, Types = [Action], Effects = [
-    //   ChooseEffect((state, ctx) => new PlayerEffectChoice { Prompt = "Choose One", EffectReference = new MultiEffectReference(40, [
-    //     new("+2 Cards", 1),
-    //     new("+2 Coins", 2),
-    //     new("Trash 2 cards from hand", 3)
-    //   ])})
-    //   .ThenAfterEffectChoice((state, choice, result, ctx) => result.ChoiceIndices switch {
-    //     [1] => state.UpdatePlayer(ctx.PlayerId, p => p.DrawCards(2)),
-    //     [2] => state.UpdatePlayer(ctx.PlayerId, p => p.GainCoins(2)),
-    //     [3] => SelectCards((_,_) => new PlayerSelectChoice { Prompt = "Trash 2 cards from hand", Filter = new CardFilter{ From = Hand, ExactCount = 2 } }).MoveSelectedCardsTo(Trash)
-    //   })
-    // ]}}
+    new() { Id = 40, Name = "Steward", Cost = 3, Types = [Action], Effects = [
+      new EffectSequence(new PlayerEffectChoice{ Prompt = "Choose One", CardId = 40, Options = [
+        new(1, "+2 Cards"),
+        new(2, "+2 Coins"),
+        new(3, "Trash 2 cards from hand")
+      ]})
+      .Then((state, choice, result, ctx) =>
+      {
+        if (result is PlayerEffectChoiceResult ecr) {
+          if (ecr.ChosenEffectIndices is [1]) {
+            state.UpdatePlayer(ctx.PlayerId, p => p.DrawCards(2));
+          }
+          else if (ecr.ChosenEffectIndices is [2]) {
+            state.UpdatePlayer(ctx.PlayerId, p => p.GainCoins(2));
+          }
+          else if (ecr.ChosenEffectIndices is [3]) {
+            state = state with { EffectStack = [..state.EffectStack, new PendingEffect{ OwnerId = ctx.PlayerId, Effects = [new EffectSequence(new PlayerSelectChoice { Prompt = "Trash 2 cards from hand", Filter = new CardFilter{ From = Hand, ExactCount = 2 } }).MoveSelectedCardsTo(Trash)]}]};
+          }
+        }
+        return state;
+      })]}
   }.ToDictionary(card => card.Id, card => card);
 }

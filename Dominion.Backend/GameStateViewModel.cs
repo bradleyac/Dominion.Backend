@@ -10,6 +10,7 @@ public record KingdomState(CardPile[] Supply, CardInstanceDto[] Trash, CardInsta
 public record CardPile(int CardId, int Count);
 public record CardInstanceDto(string InstanceId, int CardId, CardZone Location);
 public record EffectReference(CardInstanceDto CardInstance, string Prompt);
+public record CardEffectOption(int Index, string Prompt);
 public record FullPlayerData(string PlayerId, CardInstanceDto[] Hand, int PlayAllTreasuresValue, int DeckCount, CardInstanceDto[] Discard, CardInstanceDto[] Play, CardInstanceDto[] PrivateReveal, PlayerResources Resources, PlayerChoice? ActiveChoice);
 public record PartialPlayerData(string PlayerId, int HandCount, int DeckCount, int DiscardCount, int? DiscardFaceUpCardId, CardInstanceDto[] Play, PlayerResources Resources);
 public record GameResult(string[] Winners, Dictionary<string, double> Scores);

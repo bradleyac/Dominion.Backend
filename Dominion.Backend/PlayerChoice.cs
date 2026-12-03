@@ -17,7 +17,7 @@ public abstract record PlayerChoice
   [JsonIgnore]
   public Func<GameState, PlayerChoice, PlayerChoiceResult, EffectContext, GameState> OnDecline { get; init; } = (state, choice, result, context) => state;
 }
-public abstract record SingleChoice : PlayerChoice { }
+public closed record SingleChoice : PlayerChoice { }
 public record PlayerSelectChoice : SingleChoice
 {
   public required CardFilter Filter { get; init; }
@@ -44,9 +44,12 @@ public record PlayerReactChoice : PlayerChoice
   public required string TriggerOwnerId { get; init; }
 }
 
-public record PlayerReactChoiceResult : PlayerChoiceResult
+public record PlayerEffectChoice : SingleChoice
 {
-  public CardInstance? ChosenReaction { get; init; }
+  public required int CardId { get; init; }
+  public required CardEffectOption[] Options { get; init; }
+  public int MinCount { get; init; } = 1;
+  public int MaxCount { get; init; } = 1;
 }
 
 public abstract record PlayerChoiceResult
@@ -67,4 +70,14 @@ public record PlayerArrangeChoiceResult : PlayerChoiceResult
 public record PlayerCategorizeChoiceResult : PlayerChoiceResult
 {
   public required Dictionary<string, CardInstance[]> CategorizedCards { get; init; }
+}
+
+public record PlayerReactChoiceResult : PlayerChoiceResult
+{
+  public CardInstance? ChosenReaction { get; init; }
+}
+
+public record PlayerEffectChoiceResult : PlayerChoiceResult
+{
+  public required int[] ChosenEffectIndices { get; init; }
 }

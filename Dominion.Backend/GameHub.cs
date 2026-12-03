@@ -214,6 +214,34 @@ public class GameHub(IGameStateService gameService, ILogger<GameHub> logger) : H
     }
   }
 
+  public async Task SsubmitOptionChoicesAsync(string gameId, string choiceId, int[] selectedOptions)
+  {
+    string playerId = GetPlayerId();
+    var game = await _gameService.GetGameAsync(gameId);
+    var player = game.GetPlayer(playerId);
+
+    if (game?.ActivePlayerId != playerId || player.ActiveChoice?.Id != choiceId)
+    {
+      // Not the right player or old choice.
+      return;
+    }
+
+    PlayerChoiceResult? result = player.ActiveChoice switch
+    {
+      PlayerEffectChoice effectChoice => new PlayerEffectChoiceResult { ChosenEffectIndices = selectedOptions },
+      _ => null
+    };
+
+    if (result is not null)
+    {
+      var newGameState = GameLogic.ProcessEffectStack(game, result);
+
+      await _gameService.UpdateGameAsync(newGameState);
+
+      await UpdateAllAsync(gameId);
+    }
+  }
+
   public async Task SubmitCardChoicesAsync(string gameId, string choiceId, int[] cardIds)
   {
     string playerId = GetPlayerId();
