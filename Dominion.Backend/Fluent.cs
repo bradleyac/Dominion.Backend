@@ -210,6 +210,7 @@ public record EffectSequence
           else if (currentEffect is ReactDelegate react)
           {
             game = react(game, triggeringEffectId, reactingCard.Id, reactingCardLocation.Value, context);
+            return (game, null, false);
           }
           else if (currentEffect.Value is EvaluableDelegate evaluable)
           {
