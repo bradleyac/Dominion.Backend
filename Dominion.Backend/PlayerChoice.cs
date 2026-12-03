@@ -8,6 +8,7 @@ namespace Dominion.Backend;
 [JsonDerivedType(typeof(PlayerSelectChoice), "select")]
 [JsonDerivedType(typeof(PlayerArrangeChoice), "arrange")]
 [JsonDerivedType(typeof(PlayerCategorizeChoice), "categorize")]
+[JsonDerivedType(typeof(PlayerEffectChoice), "effect")]
 [JsonDerivedType(typeof(PlayerReactChoice), "react")]
 public abstract record PlayerChoice
 {
