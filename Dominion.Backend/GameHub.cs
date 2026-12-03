@@ -214,7 +214,7 @@ public class GameHub(IGameStateService gameService, ILogger<GameHub> logger) : H
     }
   }
 
-  public async Task SsubmitOptionChoicesAsync(string gameId, string choiceId, int[] selectedOptions)
+  public async Task SubmitOptionChoicesAsync(string gameId, string choiceId, int[] selectedOptions)
   {
     string playerId = GetPlayerId();
     var game = await _gameService.GetGameAsync(gameId);
