@@ -200,6 +200,7 @@ public record EffectSequence
           else if (currentEffect.Value is DoSelectDelegate doSelect)
           {
             var selectChoice = doSelect(game, context);
+            resumeState = resumeState with { LastChoice = selectChoice, LastResult = null };
             if (IsTrivial(selectChoice, game, context))
             {
               return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, TrivialResult(selectChoice, game, context));
@@ -212,6 +213,7 @@ public record EffectSequence
           else if (currentEffect.Value is ThenSelectDelegate thenSelect)
           {
             var selectChoice = thenSelect(game, resumeState.LastChoice, resumeState.LastResult, context);
+            resumeState = resumeState with { LastChoice = selectChoice, LastResult = null };
             if (IsTrivial(selectChoice, game, context))
             {
               return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, TrivialResult(selectChoice, game, context));
