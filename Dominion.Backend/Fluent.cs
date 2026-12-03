@@ -226,6 +226,8 @@ public record EffectSequence
           else if (currentEffect.Value is SingleChoice singleChoice)
           {
             resumeState = resumeState with { LastChoice = singleChoice, LastResult = null };
+            // Reset Id before setting as player choice to reset state on the client.
+            singleChoice = singleChoice with { Id = Guid.NewGuid().ToString() };
             if (IsTrivial(singleChoice, game, context))
             {
               return (this with { ResumeState = resumeState }).Resolve(game, ownerId, currentEffectId, triggeringEffectId, reactingCard, reactingCardLocation, TrivialResult(singleChoice, game, context));
