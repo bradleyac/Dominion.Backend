@@ -245,7 +245,7 @@ public static partial class GameStateExtensions
     var reactionContext = new ReactionContext { ReactingPlayerId = player.Id, Trigger = trigger, TriggerOwnerId = triggerOwnerId, TriggerCard = triggerCard };
     var reactionCards = DedupeReactions(cardsToCheck.Where(c => c.Card.CanReact(reactionContext with { ReactingCardId = c.Id })));
 
-    return reactionCards switch
+    var result = reactionCards switch
     {
       null or [] => (OwnerId: player.Id, Choice: null),
       var list => (OwnerId: player.Id, Choice: new PlayerReactChoice
@@ -257,6 +257,13 @@ public static partial class GameStateExtensions
         TriggerOwnerId = triggerOwnerId
       }),
     };
+
+    if (result.Choice is not null)
+    {
+      GameHub.Logger?.LogInformation("ReactChoice: " + string.Join(", ", result.Choice.EffectReferences));
+    }
+
+    return result;
   }
 
   private static AmbientTrigger[] GetPostReactionTriggersForPlayer(GameState state, string playerId, ReactionTrigger trigger, string triggerOwnerId, CardInstance? triggerCard)

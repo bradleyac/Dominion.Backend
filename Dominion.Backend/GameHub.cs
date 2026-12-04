@@ -2,10 +2,19 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace Dominion.Backend;
 
-public class GameHub(IGameStateService gameService, ILogger<GameHub> logger) : Hub
+public class GameHub : Hub
 {
-  private readonly IGameStateService _gameService = gameService;
-  private ILogger<GameHub> _logger = logger;
+  private readonly IGameStateService _gameService;
+  private ILogger<GameHub> _logger;
+
+  public static ILogger<GameHub>? Logger { get; private set; }
+
+  public GameHub(IGameStateService gameService, ILogger<GameHub> logger)
+  {
+    Logger = logger;
+    _logger = logger;
+    _gameService = gameService;
+  }
 
   public async Task<IEnumerable<Game>> GetAllGamesAsync()
   {
@@ -206,6 +215,7 @@ public class GameHub(IGameStateService gameService, ILogger<GameHub> logger) : H
 
     if (result is not null)
     {
+      _logger.LogInformation(result.ToString());
       var newGameState = GameLogic.ProcessEffectStack(game, result);
 
       await _gameService.UpdateGameAsync(newGameState);
