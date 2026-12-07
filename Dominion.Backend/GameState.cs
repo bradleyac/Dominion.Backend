@@ -17,6 +17,7 @@ public class CardInstance(CardData card)
   public static CardInstance GetCardInstance(string playerId, string instanceId, CardZone from, GameState state) => from.GetCardZone(playerId, state).Single(card => card.Id == instanceId);
   public string Id { get; set; } = Guid.NewGuid().ToString();
   public CardData Card { get; set; } = card;
+  public override string ToString() => (Card.Name, Id).ToString();
 }
 public record CardPileState(CardData Card, int Remaining);
 public record CardData

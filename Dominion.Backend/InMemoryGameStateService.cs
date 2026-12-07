@@ -52,7 +52,7 @@ public class InMemoryGameStateService(ILogger<InMemoryGameStateService> logger) 
   {
     if (_games.TryGetValue(gameId, out var game) && _undoTargets.TryGetValue(gameId, out var targets))
     {
-      var lastActiveStateForPlayer = targets.Where(t => t.ActivePlayerId == playerId).LastOrDefault();
+      var lastActiveStateForPlayer = targets.LastOrDefault(t => t.ActivePlayerId == playerId);
 
       if (lastActiveStateForPlayer is null)
       {

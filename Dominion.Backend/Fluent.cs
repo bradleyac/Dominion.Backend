@@ -22,6 +22,7 @@ public static class Fluent
 public record EffectContext
 {
   public required string PlayerId { get; init; }
+  public required string OwnerId { get; init; }
 }
 
 public record PendingEffectResumeState(int EffectIndex, bool LogAdded, bool ReactionsTriggered, bool PostReactionsTriggered);
@@ -142,7 +143,7 @@ public record EffectSequence
     {
       if (resumeState.LastResult?.IsDeclined ?? false)
       {
-        EffectContext context = new EffectContext { PlayerId = resumeState.PlayerIds[resumeState.PlayerIndex] };
+        EffectContext context = new EffectContext { PlayerId = resumeState.PlayerIds[resumeState.PlayerIndex], OwnerId = ownerId };
         game = choice.OnDecline(game, choice, resumeState.LastResult, context);
         bool continueWithCurrentPlayer = LoopCondition?.Invoke(game, context) ?? false;
         // If we're in a loop and should continue with the current player, then leave the playerIndex alone.
@@ -158,7 +159,7 @@ public record EffectSequence
 
     for (int playerIndex = resumeState.PlayerIndex; playerIndex < resumeState.PlayerIds.Length; playerIndex++)
     {
-      EffectContext context = new EffectContext { PlayerId = resumeState.PlayerIds[playerIndex] };
+      EffectContext context = new EffectContext { PlayerId = resumeState.PlayerIds[playerIndex], OwnerId = ownerId };
 
       // If the active player is immune to this effect, continue to the next player.
       var activePlayer = game.GetPlayer(context.PlayerId);

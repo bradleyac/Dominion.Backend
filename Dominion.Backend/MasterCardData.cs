@@ -6,6 +6,8 @@ using static CardType;
 using static Utils;
 using Fluent;
 using Microsoft.OpenApi.Any;
+using Stateless.Graph;
+using System.Diagnostics.Eventing.Reader;
 
 public static class MasterCardData
 {
@@ -257,7 +259,7 @@ public static class MasterCardData
           0 => state.GainCardFromSupply(8, ctx.PlayerId),
           _ => state.MoveBetweenZones(choice.Filter.From, Discard, ctx.PlayerId, result.SelectedCards).UpdatePlayer(ctx.PlayerId, p => p.GainCoins(4))})]},
     new() { Id = 40, Name = "Steward", Cost = 3, Types = [Action], Effects = [
-      new EffectSequence(new PlayerEffectChoice{ Prompt = "Choose One", CardId = 40, Options = [
+      new EffectSequence(new PlayerEffectChoice { Prompt = "Choose One", CardId = 40, Options = [
         new(1, "+2 Cards"),
         new(2, "+2 Coins"),
         new(3, "Trash 2 cards from hand")
@@ -276,6 +278,56 @@ public static class MasterCardData
           }
         }
         return state;
-      })]}
+      })]},
+    // 41: Secret Passage (maybe not worth it?)
+    new() { Id = 42, Name = "Minion", Cost = 5, Types = [Action, Attack], Effects = [
+      Do(DoActivePlayer(p => p.GainActions(1))),
+      new EffectSequence(new PlayerEffectChoice { Prompt = "Choose One", CardId = 42, Options = [
+        new(1, "+2 Coins"),
+        new(2, "Discard your hand...")
+      ]})
+      .Then((state, choice, result, ctx) =>
+      {
+        if (result is PlayerEffectChoiceResult ecr) {
+          if (ecr.ChosenEffectIndices is [1]) {
+            return state.UpdatePlayer(ctx.PlayerId, p => p.GainCoins(2));
+          }
+          else if (ecr.ChosenEffectIndices is [2]) {
+            var player = state.GetPlayer(ctx.PlayerId);
+            state = state
+              .MoveAllFromZone(Hand, Discard, ctx.PlayerId)
+              .UpdatePlayer(ctx.PlayerId, p => p.DrawCards(4));
+            return state with { EffectStack = [..state.EffectStack, new PendingEffect{ OwnerId = ctx.PlayerId, Effects = [ForEach(EffectTarget.Opps, Do((state, ctx) =>
+            {
+              var player = state.GetPlayer(ctx.PlayerId);
+              if (player.Hand.Length >= 5) {
+                state = state
+                  .MoveAllFromZone(Hand, Discard, ctx.PlayerId)
+                  .UpdatePlayer(ctx.PlayerId, p => p.DrawCards(4));
+              }
+              return state;
+            }
+            ))]}]};
+          }
+        }
+        return state;
+      })]},
+      new() { Id = 43, Name = "Swindler", Cost = 3, Types=[Action, Attack], Effects =
+      [
+        Do(DoActivePlayer(p => p.GainCoins(2))),
+        ForEach(EffectTarget.Opps, Do((state, ctx) => {
+          var player = state.GetPlayer(ctx.PlayerId);
+          if (player.Deck.Any()) {
+            int cost = player.Deck.First().Card.Cost;
+            state = state.MoveBetweenZones(Deck, Trash, ctx.PlayerId, [player.Deck.First()]);
+            state = state with { EffectStack = [..state.EffectStack,
+              new PendingEffect{ OwnerId = ctx.OwnerId, Effects = [
+                new EffectSequence(
+                  new PlayerSelectChoice{ Filter = new() { ExactCount = 1, ExactCost = cost, From = Supply }, Prompt = $"Select a card costing {cost} for {player.Id} to gain"})
+                .ThenAfterSelect((state, choice, result, ctx) => state.GainCardFromSupply(result.SelectedCards.Single().Card.Id, player.Id))]}]};
+          }
+          return state;
+        }))
+      ]}
   }.ToDictionary(card => card.Id, card => card);
 }
