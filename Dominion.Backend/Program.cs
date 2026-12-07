@@ -58,7 +58,7 @@ app.MapPost("/api/auth/token", async (
 
 app.MapGet("/api/ready", async () =>
 {
-    return Results.Ok;
+    return Results.Ok();
 }).WithMetadata(new SkipAuthAttribute());
 
 app.UseRequireGoogleIdTokenMiddleware();

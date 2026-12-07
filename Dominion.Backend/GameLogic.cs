@@ -205,6 +205,8 @@ public static class GameLogic
     {
       (game, var newEffect, bool restart) = currentEffect.Resolve(game, lastResult);
 
+      lastResult = null;
+
       if (newEffect is not null)
       {
         // Not done with this effect yet.
@@ -225,8 +227,6 @@ public static class GameLogic
         EffectStack = [.. game.EffectStack.Where(effect => effect.Id != currentEffect.Id)],
         Players = [.. game.Players.Select(p => p with { ImmuneToEffectIds = [.. p.ImmuneToEffectIds.Where(e => e != currentEffect.Id)] })]
       };
-
-      lastResult = null;
     }
 
     // Was this a good idea? It seems counterintuitive now. Leaving as a reminder.

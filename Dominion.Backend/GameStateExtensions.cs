@@ -198,18 +198,6 @@ public static partial class GameStateExtensions
     return @this with { EffectStack = [.. @this.EffectStack, .. choices.Select(c => new PendingEffect { Effects = [new EffectSequence(c.Choice)], OwnerId = c.OwnerId }).Reverse()] };
   }
 
-  public static GameState AddCardPlayedPostReactions(this GameState @this, CardInstance playedCard, CardZone playedCardLocation, string triggeringEffectId, string ownerId)
-  {
-    (string OwnerId, PlayerChoice Choice)[] choices = @this.Players.Rotate(@this.GetPlayer(ownerId).Index)
-      .Select(player => GetReactChoiceForPlayer(player, ReactionTrigger.Play, triggeringEffectId, ownerId, playedCard, playedCardLocation))
-      .Where(ownerChoice => ownerChoice.Choice is not null)
-      .Select(ownerChoice => (ownerChoice.OwnerId, (PlayerChoice)ownerChoice.Choice!))
-      .ToArray();
-
-    // Reverse the order of the reactions so that the one that should go first is on top of the stack.
-    return @this with { EffectStack = [.. @this.EffectStack, .. choices.Select(c => new PendingEffect { Effects = [new EffectSequence(c.Choice)], OwnerId = c.OwnerId }).Reverse()] };
-  }
-
   public static GameState AddStartOfTurnReactions(this GameState @this)
   {
     var currentPlayer = @this.Players[@this.CurrentPlayer];

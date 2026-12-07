@@ -247,7 +247,7 @@ public static class MasterCardData
         .MoveSelectedCardsTo(Deck))],
       CanReact = (ctx) => ctx.Trigger == ReactionTrigger.StartOfTurn,
       ReactionPrompt = "Play Clerk",
-      ReactionEffects = [new EffectSequence((EffectSequence.ReactDelegate)((state, triggeringEffetId, triggeredCardInstanceId, triggeredCardLocation, ctx) =>
+      ReactionEffects = [new EffectSequence((EffectSequence.ReactDelegate)((state, triggeringEffectId, triggeredCardInstanceId, triggeredCardLocation, ctx) =>
         GameLogic.PlayCard(state, ctx.PlayerId, triggeredCardInstanceId, triggeredCardLocation, ignoreCostsAndPhases: true, afterCurrentEffect: true).Item1))]},
     new() { Id = 38, Name = "Harem", Cost = 6, PointValue = 2, CoinValue = 2, Types = [Victory, Treasure], Effects = [Do(DoActivePlayer(p => p.GainCoins(2)))]},
     new() { Id = 39, Name = "Baron", Cost = 4, Types = [Action], Effects = [
