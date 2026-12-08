@@ -155,12 +155,12 @@ public static partial class GameStateExtensions
       Play => player.Play.Any(matches),
       PrivateReveal => player.PrivateReveal.Any(matches),
       Reveal => @this.Reveal.Any(matches),
-      Supply => @this.KingdomCards.Any(cardPile => cardPile.Card.Matches(filter)),
+      Supply => @this.KingdomCards.Any(cardPile => cardPile.Card.Matches(@this, filter)),
       Trash => @this.Trash.Any(matches),
       _ => throw new NotImplementedException()
     };
 
-    bool matches(CardInstance card) => card.Card.Matches(filter);
+    bool matches(CardInstance card) => card.Card.Matches(@this, filter);
   }
 
   public static GameState UpdatePlayerChoice(this GameState @this, EffectContext context, PlayerChoice newChoice) => @this.UpdatePlayer(context.PlayerId, player => player with { ActiveChoice = newChoice }) with { ActivePlayerId = context.PlayerId };

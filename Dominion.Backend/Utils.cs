@@ -42,14 +42,14 @@ public static class Utils
   public static bool IsBuyPhase(this Phase @this) => @this == Phase.Buy || @this == Phase.BuyOrPlay;
 
   // Doesn't take Zone into consideration--assumes in same zone.
-  public static bool Matches(this CardPileState @this, CardFilter filter) => @this.Card.Matches(filter);
-  public static bool Matches(this CardInstance @this, CardFilter filter) => @this.Card.Matches(filter);
-  public static bool Matches(this CardData @this, CardFilter filter) =>
+  public static bool Matches(this CardPileState @this, GameState state, CardFilter filter) => @this.Card.Matches(state, filter);
+  public static bool Matches(this CardInstance @this, GameState state, CardFilter filter) => @this.Card.Matches(state, filter);
+  public static bool Matches(this CardData @this, GameState state, CardFilter filter) =>
     (filter.NotId is null || @this.Id != filter.NotId)
     && (filter.CardId is null || @this.Id == filter.CardId)
     && (filter.Types is null or [] || @this.Types.Any(c => filter.Types!.Contains(c)))
-    && (filter.MinCost is null || @this.Cost >= filter.MinCost)
-    && (filter.MaxCost is null || @this.Cost <= filter.MaxCost);
+    && (filter.MinCost is null || @this.EffectiveCost(state) >= filter.MinCost)
+    && (filter.MaxCost is null || @this.EffectiveCost(state) <= filter.MaxCost);
 
   public static int SumBy<T>(this IEnumerable<T> @this, Func<T, int> valueSelector) => @this.Aggregate(0, (acc, val) => acc + valueSelector(val));
 

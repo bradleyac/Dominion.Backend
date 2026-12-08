@@ -3,7 +3,7 @@ using static Dominion.Backend.CardZone;
 namespace Dominion.Backend;
 
 public record Game(string GameId, string DisplayName, string[] Players, string? ActivePlayerId);
-public record GameStateViewModel(string GameId, string DisplayName, bool GameStarted, GameResult? GameResult, KingdomState KingdomState, TurnState TurnState, LogState Log, FullPlayerData Me, PartialPlayerData[] Opponents, string[] PlayerIds);
+public record GameStateViewModel(string GameId, string DisplayName, bool GameStarted, GameResult? GameResult, KingdomState KingdomState, TurnState TurnState, LogState Log, FullPlayerData Me, PartialPlayerData[] Opponents, string[] PlayerIds, int CostReduction);
 public record TurnState(string CurrentTurnPlayerId, string? ActivePlayerId, int Turn, string Phase);
 public record LogState(string[] Messages);
 public record KingdomState(CardPile[] Supply, CardInstanceDto[] Trash, CardInstanceDto[] Reveal);
@@ -32,7 +32,8 @@ public static partial class GameStateExtensions
       Log: new LogState(@this.Log),
       Me: new FullPlayerData(playerId, [.. player.Hand.Select(ToDto(Hand))], player.Hand.Sum(c => c.Card.CoinValue), player.Deck.Length, [.. player.Discard.Select(ToDto(Discard))], [.. player.Play.Select(ToDto(Play))], [.. player.PrivateReveal.Select(ToDto(PrivateReveal))], player.Resources, player.ActiveChoice),
       Opponents: [.. opps.Select(opp => new PartialPlayerData(opp.Id, opp.Hand.Length, opp.Deck.Length, opp.Discard.Length, opp.Discard.LastOrDefault()?.Card.Id, [.. opp.Play.Select(ToDto(Play))], opp.Resources))],
-      PlayerIds: [.. @this.Players.Select(p => p.Id)]
+      PlayerIds: [.. @this.Players.Select(p => p.Id)],
+      CostReduction: @this.CostReduction
     );
   }
 

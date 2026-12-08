@@ -36,15 +36,14 @@ public static class MasterCardData
     public const int Beggar = 35;
     public const int Trail = 36;
     public const int Clerk = 37;
+    public const int Steward = 40;
+    public const int Courtier = 44;
   }
 
   public static readonly (int, int)[] StartingPiles = [
     (CardIDs.Copper, 60),
     (CardIDs.Silver, 40),
     (CardIDs.Gold, 30),
-    // (CardIDs.Copper, 1),
-    // (CardIDs.Silver, 0),
-    // (CardIDs.Gold, 0),
     (CardIDs.Estate, 8),
     (CardIDs.Duchy, 8),
     (CardIDs.Province, 8),
@@ -54,8 +53,6 @@ public static class MasterCardData
   public static readonly (int, int)[] StartingDeck = [
     (CardIDs.Copper, 7),
     (CardIDs.Estate, 3),
-    // (CardIDs.Library, 10),
-    // (CardIDs.Bandit, 5),
   ];
 
   public static readonly Dictionary<int, CardData> AllCards = new CardData[] {
@@ -105,7 +102,7 @@ public static class MasterCardData
         {
           From = Supply,
           ExactCount = 1,
-          ExactCost = ((PlayerSelectChoiceResult)result).SelectedCards.Sum(card => card.Card.Cost),
+          ExactCost = ((PlayerSelectChoiceResult)result).SelectedCards.Sum(card => card.Card.EffectiveCost(state)),
         },
         Prompt = "Select a card to gain",
       }).MoveSelectedCardsTo(Discard)] },
@@ -119,7 +116,7 @@ public static class MasterCardData
           From = Supply,
           ExactCount = ((PlayerSelectChoiceResult)result).SelectedCards.Any() ? 1 : 0,
           MinCost = 0,
-          MaxCost = ((PlayerSelectChoiceResult)result).SelectedCards.SingleOrDefault()?.Card.Cost + 3,
+          MaxCost = ((PlayerSelectChoiceResult)result).SelectedCards.SingleOrDefault()?.Card.EffectiveCost(state) + 3,
           Types = [Treasure]
         },
         Prompt = "Select a treasure to gain to your hand"
@@ -134,7 +131,7 @@ public static class MasterCardData
           From = Supply,
           ExactCount = 1,
           MinCost = 0,
-          MaxCost = ((PlayerSelectChoiceResult)result).SelectedCards.Single().Card.Cost + 2,
+          MaxCost = ((PlayerSelectChoiceResult)result).SelectedCards.Single().Card.EffectiveCost(state) + 2,
         },
         Prompt = "Select a card to gain"
       }).MoveSelectedCardsTo(Discard)]},
@@ -259,7 +256,7 @@ public static class MasterCardData
           0 => state.GainCardFromSupply(8, ctx.PlayerId),
           _ => state.MoveBetweenZones(choice.Filter.From, Discard, ctx.PlayerId, result.SelectedCards).UpdatePlayer(ctx.PlayerId, p => p.GainCoins(4))})]},
     new() { Id = 40, Name = "Steward", Cost = 3, Types = [Action], Effects = [
-      new EffectSequence(new PlayerEffectChoice { Prompt = "Choose One", CardId = 40, Options = [
+      new EffectSequence(new PlayerEffectChoice { Prompt = "Choose One", CardId = CardIDs.Steward, Options = [
         new(1, "+2 Cards"),
         new(2, "+2 Coins"),
         new(3, "Trash 2 cards from hand")
@@ -318,7 +315,7 @@ public static class MasterCardData
         ForEach(EffectTarget.Opps, Do((state, ctx) => {
           var player = state.GetPlayer(ctx.PlayerId);
           if (player.Deck.Any()) {
-            int cost = player.Deck.First().Card.Cost;
+            int cost = player.Deck.First().Card.EffectiveCost(state);
             state = state.MoveBetweenZones(Deck, Trash, ctx.PlayerId, [player.Deck.First()]);
             state = state with { EffectStack = [..state.EffectStack,
               new PendingEffect{ OwnerId = ctx.OwnerId, Effects = [
@@ -328,6 +325,51 @@ public static class MasterCardData
           }
           return state;
         }))
-      ]}
+      ]},
+      new() { Id = 44, Name = "Courtier", Cost = 5, Types=[Action], Effects =
+      [
+        new EffectSequence(new PlayerSelectChoice { Filter = new() { From = Hand, ExactCount = 1 }, Prompt = "Reveal a card from your hand" })
+          .ThenAfterSelect((state, choice, result, ctx) =>
+          {
+            int selectionCount = Math.Min(4, result.SelectedCards.First().Card.Types.Length);
+            string englishCount = selectionCount switch {
+              1 => "one",
+              2 => "two",
+              3 => "three",
+              4 => "four",
+              _ => throw new InvalidOperationException("Impossible selection")
+            };
+            return state with { EffectStack = [.. state.EffectStack,
+              new PendingEffect { OwnerId = ctx.PlayerId, Effects = [new EffectSequence(new PlayerEffectChoice { CardId = CardIDs.Courtier, MinCount = selectionCount, MaxCount = selectionCount, Prompt = $"Choose {englishCount}",
+                Options =
+                [
+                  new CardEffectOption(1, "+1 Action"),
+                  new CardEffectOption(2, "+1 Buy"),
+                  new CardEffectOption(3, "+3 Coins"),
+                  new CardEffectOption(4, "Gain a Gold")
+                ]
+              }).Then((state, choice, result, ctx) => {
+                if (result is PlayerEffectChoiceResult ecr) {
+                  if (ecr.ChosenEffectIndices.Contains(1)) {
+                    state = state.UpdatePlayer(ctx.PlayerId, p => p.GainActions(1));
+                  }
+                  if (ecr.ChosenEffectIndices.Contains(2)) {
+                    state = state.UpdatePlayer(ctx.PlayerId, p => p.GainBuys(1));
+                  }
+                  if (ecr.ChosenEffectIndices.Contains(3)) {
+                    state = state.UpdatePlayer(ctx.PlayerId, p => p.GainCoins(3));
+                  }
+                  if (ecr.ChosenEffectIndices.Contains(4)) {
+                    state = state.GainCardFromSupply(CardIDs.Gold, ctx.PlayerId);
+                  }
+                }
+                return state;
+              })]}
+            ]};
+          })
+      ]},
+      new() { Id = 45, Name = "Bridge", Cost = 4, Types = [Action], Effects = [
+        Do((state, ctx) => state.UpdatePlayer(ctx.PlayerId, p => p.GainBuys(1).GainCoins(1)) with { CostReduction = state.CostReduction + 1})
+      ]},
   }.ToDictionary(card => card.Id, card => card);
 }

@@ -33,7 +33,8 @@ public static class GameFactory
       ActivePlayerId: null,
       Phase: Phase.Action,
       Log: [],
-      EffectStack: []
+      EffectStack: [],
+      CostReduction: 0
     );
   }
 

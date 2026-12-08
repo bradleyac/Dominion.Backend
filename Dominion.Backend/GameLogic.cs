@@ -61,7 +61,7 @@ public static class GameLogic
         _ => player
       }).ToArray();
 
-      game = game with { Phase = Phase.Action, Players = newPlayers, CurrentTurn = nextTurn, CurrentPlayer = nextPlayerIndex, ActivePlayerId = newPlayers[nextPlayerIndex].Id, Log = [.. game.Log, $"{game.Players[nextPlayerIndex].Id}'s turn ({nextTurn})"] };
+      game = game with { Phase = Phase.Action, Players = newPlayers, CurrentTurn = nextTurn, CurrentPlayer = nextPlayerIndex, ActivePlayerId = newPlayers[nextPlayerIndex].Id, Log = [.. game.Log, $"{game.Players[nextPlayerIndex].Id}'s turn ({nextTurn})"], CostReduction = 0 };
       game = game.AddStartOfTurnReactions();
       return ProcessEffectStack(game);
     }
@@ -93,10 +93,10 @@ public static class GameLogic
       if (game.Phase.IsBuyPhase() || game.Phase == Phase.Action)
       {
         var cardPile = game.KingdomCards.FirstOrDefault(pile => pile.Card.Id == cardId);
-        if (cardPile is not null && cardPile.Remaining > 0 && thisPlayer.Resources.Buys > 0 && thisPlayer.Resources.Coins >= cardPile.Card.Cost)
+        if (cardPile is not null && cardPile.Remaining > 0 && thisPlayer.Resources.Buys > 0 && thisPlayer.Resources.Coins >= cardPile.Card.EffectiveCost(game))
         {
           game = game.GainCardFromSupply(cardId, playerId, to: CardZone.Discard)
-            .UpdatePlayer(playerId, player => player with { Resources = player.Resources with { Buys = player.Resources.Buys - 1, Coins = player.Resources.Coins - cardPile.Card.Cost } }) with
+            .UpdatePlayer(playerId, player => player with { Resources = player.Resources with { Buys = player.Resources.Buys - 1, Coins = player.Resources.Coins - cardPile.Card.EffectiveCost(game) } }) with
           { Phase = Phase.Buy, Log = [.. game.Log, $"{playerId} bought {cardPile.Card.Name}"] };
 
           if (game.EffectStack is not [])
@@ -182,7 +182,7 @@ public static class GameLogic
     if (IsCurrentAndActivePlayer(game, playerId, out var thisPlayer) && MasterCardData.AllCards.TryGetValue(cardId, out CardData? card))
     {
       bool canPlayTreasures = game.Phase is Phase.Action or Phase.BuyOrPlay; // If it's the Action phase currently then playing a treasure will go to the BuyOrPlay phase automatically.
-      bool treasuresWillCoverCost = thisPlayer.Hand.Sum(c => c.Card.CoinValue) + thisPlayer.Resources.Coins >= card.Cost;
+      bool treasuresWillCoverCost = thisPlayer.Hand.Sum(c => c.Card.CoinValue) + thisPlayer.Resources.Coins >= card.EffectiveCost(game);
 
       if (canPlayTreasures && treasuresWillCoverCost)
       {
